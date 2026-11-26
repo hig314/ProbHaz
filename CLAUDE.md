@@ -21,6 +21,17 @@ weight used is FITTED to their raster (dry + 5 lb/ft3; group 1 = 124; groups
 2-4 = 80, weakly constrained) and declared as such in the parameter file.
 What still differs is slope (their 2019 lidar against the topobathy), not soil.
 
+Edge diffusion, proof of concept 2026-11-26 (`model/edge_diffusion.py`,
+`sites/homer/models/edge_diffusion.json`; Hig's idea: sharp convex edges as
+the record of diffusion, nothing else on the slope interpreted). Maps the
+rounding width of convex edges whose slope angle changes by >= 30 degrees,
+then four readings of it. NOT calibrated, by instruction. First findings, to
+be kept in mind before building on it: on the 2 m grid a sharp corner
+measures 1.09 m wide, so kappa*t under 0.6 m2 is invisible; the width and
+peak-curvature readings of the same model disagree by a median factor of 5;
+edges beside scars under 75 years old are not reliably at the floor. So the
+one-corner, one-age model does not describe most edges at this resolution.
+
 Open questions for Hig:
 - The **study area** (the denominator of every frequency ratio) is ASSUMED to
   be the 2019 lidar footprint; the report has no polygon.

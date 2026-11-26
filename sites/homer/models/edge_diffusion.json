@@ -1,0 +1,88 @@
+{
+ "model": "edge_diffusion",
+ "title": "Rounding of sharp convex edges, read as diffusion",
+ "status": "Proof of concept on the 2 m grid. Nothing here is calibrated: kappa is a nominal value for reading the legends, not a result.",
+ "parameters": {
+  "min_dangle": {
+   "value": 30,
+   "units": "degrees",
+   "what": "smallest change in slope angle across an edge for it to be kept",
+   "source": "Hig, 2026-11-26: flat to a 30 degree slope, or +15 to -15 across a ridge"
+  },
+  "min_convexity": {
+   "value": 0.02,
+   "units": "1/m",
+   "what": "smallest convexity (6 m window) for a cell to be tried as an edge",
+   "source": "assumed; only a screen, the angle test decides"
+  },
+  "step_m": {
+   "value": 2.0,
+   "units": "m",
+   "what": "spacing of samples along a profile",
+   "source": "the grid's cell"
+  },
+  "samples": {
+   "value": 25,
+   "units": "count",
+   "what": "samples per profile (so 24 m either side)",
+   "source": "assumed"
+  },
+  "outer_m": {
+   "value": [
+    10,
+    24
+   ],
+   "units": "m",
+   "what": "distance from the edge over which each side's slope is taken",
+   "source": "assumed; an edge rounded over more than about 10 m cannot be measured with it"
+  },
+  "stack": {
+   "value": 5,
+   "units": "count",
+   "what": "parallel profiles averaged along the edge",
+   "source": "assumed"
+  },
+  "stack_step_m": {
+   "value": 2.0,
+   "units": "m",
+   "what": "spacing of the stacked profiles",
+   "source": "the grid's cell"
+  },
+  "width_floor": {
+   "value": 1.09,
+   "units": "m",
+   "what": "width a perfectly sharp corner measures on this grid",
+   "source": "model/edge_diffusion.py --check, 2026-11-26: 0.90 to 1.41 m depending on how the edge lies on the grid"
+  },
+  "peak_psf": {
+   "value": 1.18,
+   "units": "m",
+   "what": "the same floor for the peak-curvature reading",
+   "source": "model/edge_diffusion.py --check, 2026-11-26"
+  },
+  "nl_b": {
+   "value": 5,
+   "units": "none",
+   "what": "b in transport proportional to slope*(1 + b*slope^2)",
+   "source": "Andrews and Bucknam (1987), from Lake Bonneville and Lahontan shoreline scarps; not a Homer value"
+  },
+  "kappa_nominal": {
+   "value": 0.005,
+   "units": "m2/yr",
+   "what": "diffusivity used ONLY to say in a legend what a kappa*t would be in years",
+   "source": "NOT CALIBRATED. Order of magnitude recalled for wet forested ground; no Homer measurement"
+  },
+  "max_misfit": {
+   "value": 0.2,
+   "units": "fraction of the slope change",
+   "what": "largest r.m.s. difference between a profile's slopes and the smooth step fitted to them; above it the profile is compound or rough and is dropped",
+   "source": "assumed. On Homer it keeps about half of the edges that pass the angle test"
+  },
+  "max_offset_m": {
+   "value": 3.0,
+   "units": "m",
+   "what": "how far the middle of the slope change may sit from the crest cell the profile was drawn through",
+   "source": "assumed"
+  }
+ }
+}

@@ -76,6 +76,19 @@
    ]
   },
   {
+   "title": "Convex edges (diffusion, uncalibrated)",
+   "layers": [
+    "convex_6m",
+    "edge_dangle",
+    "edge_width",
+    "edge_asym",
+    "edge_kt_width",
+    "edge_kt_peak",
+    "edge_kt_nl",
+    "edge_retreat_len"
+   ]
+  },
+  {
    "title": "Published by DGGS",
    "layers": [
     "dggs_fos"
