@@ -123,7 +123,7 @@ def main(name='homer', *flags):
 
     s5 = slope_5m(site)
     write_grid(site, 'slope_dggs5m', s5, label='Slope, 5 m grid (DGGS method)', units='degrees', display=[0, 60],
-               method=P['slope']['what'])
+               ramp='slope', method=P['slope']['what'])
 
     gam = unit_weights(P, v)
     default = P['soil']['default_group']

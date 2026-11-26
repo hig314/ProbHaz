@@ -34,11 +34,14 @@
     return s + (units && units !== 'class' ? ' ' + units : '');
   }
   function layerEntry(name) { return meta.layers.find(function (L) { return L.name === name; }); }
-  function defaultRange(L) { return L.display || [L.percentiles.p1, L.percentiles.p99]; }
+  // A ramp defined over fixed values (the shared slope ramp, 0-90 degrees) opens on those values.
+  function defaultRange(L) { return VT.rampRange(L.name) || L.display || [L.percentiles.p1, L.percentiles.p99]; }
+  function pivots(L) { return L.kind === 'diverging' && S.lo < 0 && S.hi > 0; }
   function writeUrl() {
     var q = new URLSearchParams();
     q.set('s', S.stat);
     if (S.lo != null) { q.set('lo', S.lo); q.set('hi', S.hi); }
+    if (!$('sym').checked) q.set('sym', 0);
     if (S.hl) q.set('hl', S.hl.map(function (v) { return +v.toPrecision(4); }).join(','));
     if (S.ages) q.set('ages', S.ages.join(','));
     if (S.scar) q.set('scar', S.scar);
@@ -65,7 +68,8 @@
       if (!cls) {
         $('lo').value = +(+S.lo).toPrecision(4); $('hi').value = +(+S.hi).toPrecision(4);
         var T = track(L), a = T.pos(S.lo), b = T.pos(S.hi);
-        $('ramp-bar').style.background = VT.rampCss(L.name, a, b);
+        $('ramp-bar').style.background = VT.rampCss(L.name, a, b, pivots(L) ? T.pos(0) : null);
+        $('sym-row').hidden = L.kind !== 'diverging';
         $('h-lo').style.left = a * 100 + '%'; $('h-hi').style.left = b * 100 + '%';
         $('ramp-t0').textContent = num(T.t0); $('ramp-u').textContent = L.units; $('ramp-t1').textContent = num(T.t1);
       }
@@ -87,6 +91,7 @@
             pos: function (v) { return (f(v) - a) / w; },
             val: function (p) { var x = a + p * w; return +(lg ? Math.pow(10, x) : x).toPrecision(3); }};
   }
+  function locked() { return layerEntry(S.stat).kind === 'diverging' && $('sym').checked; }
   function dragHandle(id, which) {
     var el = $(id), T = null, raf = 0;
     el.addEventListener('pointerdown', function (e) {
@@ -97,7 +102,10 @@
       if (!T) return;
       var box = el.parentNode.getBoundingClientRect(), p = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
       var gap = 0.02;                         // the handles never meet: a ramp needs some width
-      if (which === 'lo') S.lo = T.val(Math.min(p, T.pos(S.hi) - gap)); else S.hi = T.val(Math.max(p, T.pos(S.lo) + gap));
+      if (locked()) {                         // both handles the same distance from zero
+        var z = T.pos(0), d = T.val(z + Math.max(gap / 2, which === 'lo' ? z - p : p - z));
+        S.lo = -d; S.hi = d;
+      } else if (which === 'lo') S.lo = T.val(Math.min(p, T.pos(S.hi) - gap)); else S.hi = T.val(Math.max(p, T.pos(S.lo) + gap));
       if (!raf) raf = requestAnimationFrame(function () { raf = 0; applyStat(); });
     });
     function end() { T = null; }
@@ -170,6 +178,7 @@
   function restoreInputs() {
     PH.Surface.restore(Q);     // before the map exists, so the first tiles asked for carry the link's shading
     if (Q.has('sop')) $('sop').value = Q.get('sop');
+    if (Q.get('sym') === '0') $('sym').checked = false;
     ['scars', 'scarps', 'deposits', 'runouts'].forEach(function (k) { if (Q.has(k)) $('l-' + k).checked = Q.get(k) === '1'; });
   }
 
@@ -228,14 +237,19 @@
 
     $('sop').addEventListener('input', applyStat);
     statSel.addEventListener('change', function () { setStat(statSel.value); });
-    function rangeTyped() {
+    function rangeTyped(ev) {
       var lo = parseFloat($('lo').value), hi = parseFloat($('hi').value);
+      if (locked()) { hi = Math.abs(ev.target.id === 'lo' ? lo : hi); lo = -hi; }
       if (isFinite(lo) && isFinite(hi) && hi > lo && !(layerEntry(S.stat).kind === 'log' && lo <= 0)) { S.lo = lo; S.hi = hi; applyStat(); }
     }
     dragHandle('h-lo', 'lo');
     dragHandle('h-hi', 'hi');
     $('lo').addEventListener('change', rangeTyped);
     $('hi').addEventListener('change', rangeTyped);
+    $('sym').addEventListener('change', function () {
+      if (locked()) { S.hi = Math.max(Math.abs(S.lo), Math.abs(S.hi)); S.lo = -S.hi; }
+      applyStat();
+    });
     $('range-reset').addEventListener('click', function () { S.lo = S.hi = null; applyStat(); });
     document.querySelectorAll('#ages input, #l-scars, #l-scarps, #l-deposits, #l-runouts').forEach(function (i) {
       i.addEventListener('change', applyInventory);

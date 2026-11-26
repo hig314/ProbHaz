@@ -10,8 +10,13 @@
  *   PH.ValueTiles.add(entry, url)            entry = a tiles.json layer
  *   PH.ValueTiles.tileUrl(name, {lo, hi, hl: [a, b] | null})
  *   PH.ValueTiles.valueAt(name, lng, lat, zoom)   Promise<number | null>
- *   PH.ValueTiles.rampCss(name, a, b)        CSS gradient for a legend: the ramp over the
- *                                            fractions a..b of the bar, its end colours beyond
+ *   PH.ValueTiles.rampCss(name, a, b, m)     CSS gradient for a legend: the ramp over the
+ *                                            fractions a..b of the bar, its end colours beyond;
+ *                                            m = where zero sits, for a diverging layer
+ *   PH.ValueTiles.rampRange(name)            the [lo, hi] a ramp is defined over, or null
+ *
+ * A `diverging` layer keeps its middle colour at zero whatever lo and hi are,
+ * so the two sides can be stretched separately.
  *   PH.ValueTiles.classColor(name, code)
  *
  * `hl` keeps full colour inside [a, b] and fades the rest: the histogram's
@@ -33,6 +38,11 @@ PH.ValueTiles = (function () {
     // so the range typed or dragged is the range the warm colours cover and ground above it is left clear
     // (a fourth number in a stop is its opacity, 0-255)
     safety: [[103, 0, 13], [203, 24, 29], [252, 141, 60], [254, 217, 118], [255, 255, 204, 0]],
+    // The slope ramp of landslidescience.org /lidar/ (maplibre-gl-demshade DEFAULT_SLOPE_STOPS), so slope
+    // reads the same in every DEM project: green to white over 0-10 degrees (benches, terraces), pale to 32,
+    // then yellow 40, red 45, purple 50 (the angle of repose), black at 90. `at` places the stops, in degrees.
+    slope: {at: [0, 10, 32, 40, 45, 50, 90],
+            stops: [[0, 151, 8], [255, 255, 255], [235, 236, 226], [255, 236, 0], [240, 0, 0], [184, 0, 255], [0, 0, 0]]},
     circular: [[196, 78, 82], [221, 204, 119], [85, 168, 104], [76, 114, 176], [129, 114, 179], [196, 78, 82]]
   };
   var CLASS_COLORS = {
@@ -42,11 +52,21 @@ PH.ValueTiles = (function () {
     soil_group: {1: [96, 125, 139, 200], 2: [189, 189, 189, 200], 3: [102, 166, 30, 200], 4: [166, 216, 84, 200], 5: [255, 247, 188, 200], 6: [254, 227, 145, 200], 7: [254, 196, 79, 200], 8: [254, 153, 41, 200], 9: [236, 112, 20, 200], 10: [217, 95, 14, 200], 11: [204, 76, 2, 200], 12: [153, 52, 4, 200], 13: [127, 39, 4, 200], 14: [102, 37, 6, 200], 15: [63, 24, 4, 200]}
   };
 
+  // A ramp as {stops, at}: `at` is each stop's place from 0 to 1 (even spacing unless the ramp says).
+  function ramp(kind) {
+    var r = RAMPS[kind] || RAMPS.continuous, stops = r.stops || r, n = stops.length - 1;
+    if (!r.stops) r = {};                       // a plain list of stops: evenly spaced (an array has its own .at)
+    var at = r.at ? r.at.map(function (v) { return (v - r.at[0]) / (r.at[n] - r.at[0]); })
+                  : stops.map(function (_, i) { return i / n; });
+    return {stops: stops, at: at, range: r.at ? [r.at[0], r.at[n]] : null};
+  }
   function lut(kind) {
-    var stops = RAMPS[kind] || RAMPS.continuous, out = new Uint8Array(256 * 4);
+    var R = ramp(kind), stops = R.stops, out = new Uint8Array(256 * 4);
     function ch(s, c) { return c < 3 ? s[c] : (s.length > 3 ? s[3] : 255); }
     for (var i = 0; i < 256; i++) {
-      var t = i / 255 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(t)), f = t - k;
+      var t = i / 255, k = 0;
+      while (k < stops.length - 2 && t > R.at[k + 1]) k++;
+      var f = (t - R.at[k]) / (R.at[k + 1] - R.at[k]);
       for (var c = 0; c < 4; c++) out[i * 4 + c] = Math.round(ch(stops[k], c) + (ch(stops[k + 1], c) - ch(stops[k], c)) * f);
     }
     return out;
@@ -94,11 +114,11 @@ PH.ValueTiles = (function () {
     }
     var lu = LUTS[e.ramp] || LUTS[e.kind] || LUTS.continuous;
     if (e.log10) { lo = Math.log10(lo); hi = Math.log10(hi); if (hl) hl = [Math.log10(hl[0]), Math.log10(hl[1])]; }
-    var k = 255 / (hi - lo);
+    var k = 255 / (hi - lo), piv = e.kind === 'diverging' && lo < 0 && hi > 0;   // zero keeps the middle colour
     for (i = 0; i < 65536; i++) {
       var x = v[i];
       if (x !== x) continue;
-      var n = Math.max(0, Math.min(255, Math.round((x - lo) * k))) * 4;
+      var n = Math.max(0, Math.min(255, Math.round(piv ? 127.5 * (x < 0 ? 1 - x / lo : 1 + x / hi) : (x - lo) * k))) * 4;
       j = i * 4;
       d[j] = lu[n]; d[j + 1] = lu[n + 1]; d[j + 2] = lu[n + 2];
       d[j + 3] = hl && (x < hl[0] || x > hl[1]) ? Math.min(40, lu[n + 3]) : lu[n + 3];
@@ -133,12 +153,14 @@ PH.ValueTiles = (function () {
     });
   }
 
-  function rampCss(name, a, b) {
-    var e = layers[name].entry, stops = RAMPS[e.ramp] || RAMPS[e.kind] || RAMPS.continuous, n = stops.length - 1;
+  function rampOf(name) { var e = layers[name].entry; return ramp(RAMPS[e.ramp] ? e.ramp : e.kind); }
+  function rampCss(name, a, b, m) {
+    var R = rampOf(name);
     if (a == null) { a = 0; b = 1; }
-    return 'linear-gradient(to right,' + stops.map(function (c, i) {
+    return 'linear-gradient(to right,' + R.stops.map(function (c, i) {
+      var t = R.at[i], p = m == null ? a + (b - a) * t : t < 0.5 ? a + (m - a) * t * 2 : m + (b - m) * (t * 2 - 1);
       return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + ((c.length > 3 ? c[3] : 255) / 255).toFixed(2) + ') ' +
-             ((a + (b - a) * i / n) * 100).toFixed(2) + '%';
+             (p * 100).toFixed(2) + '%';
     }).join(',') + ')';
   }
 
@@ -148,5 +170,6 @@ PH.ValueTiles = (function () {
   }
 
   return {add: add, tileUrl: tileUrl, valueAt: valueAt, rampCss: rampCss, classColor: classColor,
+          rampRange: function (name) { return rampOf(name).range; },
           entry: function (name) { return layers[name] && layers[name].entry; }};
 })();

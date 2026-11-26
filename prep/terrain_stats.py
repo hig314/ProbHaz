@@ -91,7 +91,7 @@ def form(site):
         zx, zy = f['zx'], f['zy']
         p = zx * zx + zy * zy
         win = f'the {2 * k + 1} x {2 * k + 1} cell ({Lm} m) window'
-        write_grid(site, f'slope_{Lm}m', out(np.degrees(np.arctan(np.sqrt(p)))),
+        write_grid(site, f'slope_{Lm}m', out(np.degrees(np.arctan(np.sqrt(p)))), ramp='slope',
                    label=f'Slope, {Lm} m', units='degrees', display=[0, 60],
                    method=f'Steepest gradient of the least-squares plane through {win}.')
         if Lm == st['curvature_scale_m']:
