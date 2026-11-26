@@ -243,11 +243,12 @@ def main(name='homer'):
     convex, _, _ = most_convex(zcc, zrr, zcr)
     convex[empty] = np.nan
     if '--explore' not in sys.argv:
-      write_grid(site, 'convex_6m', convex, label='Convexity, sharpest direction, 6 m', units='1/m', kind='diverging',
-               display=[-0.15, 0.15],
+      write_grid(site, 'convex_6m', convex, label='Convexity, sharpest direction, 6 m', units='1/m', display=[0, 0.2],
                method='The most convex principal curvature of the surface: second derivatives of the least-squares '
                       'quadric through the 3 x 3 cell (6 m) window, the eigenvalue that bends downward most. '
-                      'Positive = convex (a crest or rim), negative = no convex direction (a hollow). A flat-to-30-degree '
+                      'Positive = convex (a crest or rim); the few negative cells have no convex direction at all (a hollow) '
+                      'and draw as zero. It is d2z/dx2 with x horizontal, the quantity diffusion acts on, not the geometric '
+                      'curvature of the surface. A flat-to-30-degree '
                       'corner as sharp as the 2 m grid can hold reads about 0.2.')
     del convex
     # direction and crest-finding on lightly smoothed derivatives, so a crest is one line and not grid noise
@@ -265,11 +266,17 @@ def main(name='homer'):
     del cs, ec, er
 
     zf = ndimage.spline_filter(z.astype('float64'), order=3, mode='nearest')
+    prof = lambda sl, par: sample_profiles(zf, rr[sl].astype('float64'), cc[sl].astype('float64'), e_c[sl], e_r[sl], par, cell=cell)
+    # a single unstacked profile first: most crest cells are nowhere near the angle threshold
+    quick = np.concatenate([measure(prof(slice(i, i + 400_000), dict(v, stack=1)), v['step_m'], outer=v['outer_m'])['dangle']
+                            for i in range(0, len(rr), 400_000)])
+    cand = quick >= 0.7 * v['min_dangle']
+    rr, cc, e_c, e_r = rr[cand], cc[cand], e_c[cand], e_r[cand]
+    print(f'  {cand.sum()} pass a first look at the angle')
     out = {}
     for i in range(0, len(rr), 400_000):
         sl = slice(i, i + 400_000)
-        m = measure(sample_profiles(zf, rr[sl].astype('float64'), cc[sl].astype('float64'), e_c[sl], e_r[sl], v, cell=cell),
-                    v['step_m'], outer=v['outer_m'])
+        m = measure(prof(sl, v), v['step_m'], outer=v['outer_m'])
         m.pop('inner_n')
         for k, a in m.items():
             out.setdefault(k, []).append(a)
@@ -314,8 +321,8 @@ def main(name='homer'):
              f"{(v['samples'] - 1) * v['step_m']:.0f} m profile (model/edge_diffusion.py). ")
     nocal = (f"NOT CALIBRATED: at a nominal diffusivity of {v['kappa_nominal']} m2/yr, 1 m2 would be {yrs:.0f} years. "
              f"The 2 m grid cannot tell anything under {v['width_floor'] ** 2 / 2:.1f} m2 from a perfectly sharp edge. ")
-    layer('edge_dangle', m['dangle'], label='Edge: change in slope angle', units='degrees', display=[30, 90],
-          method=where + 'Slope angle 10 to 24 m to the gentler side minus the same on the steeper side.')
+    layer('edge_dangle', m['dangle'], label='Edge: change in slope angle', units='degrees', display=[v['min_dangle'], 70],
+          method=where + 'Slope angle 10 to 24 m to the gentler side minus the same on the steeper side, both in the vertical plane across the edge.')
     layer('edge_width', r['width'], label='Edge: rounding width', units='m', display=[1, 9],
           method=where + f"Half the distance between the points where 16 % and 84 % of the change in slope has happened, with the "
                          f"grid's own blur ({v['width_floor']} m) removed. This is the measurement; the layers after it are readings of it.")

@@ -4,16 +4,16 @@
  "status": "Proof of concept on the 2 m grid. Nothing here is calibrated: kappa is a nominal value for reading the legends, not a result.",
  "parameters": {
   "min_dangle": {
-   "value": 30,
+   "value": 10,
    "units": "degrees",
-   "what": "smallest change in slope angle across an edge for it to be kept",
-   "source": "Hig, 2026-11-26: flat to a 30 degree slope, or +15 to -15 across a ridge"
+   "what": "smallest change in slope angle across an edge for it to be kept, measured in the vertical plane across the edge",
+   "source": "Hig, 2026-11-26: first 30 (flat to a 30 degree slope), then much smaller breaks; 10 is the first value tried, not a decision"
   },
   "min_convexity": {
-   "value": 0.02,
+   "value": 0.004,
    "units": "1/m",
    "what": "smallest convexity (6 m window) for a cell to be tried as an edge",
-   "source": "assumed; only a screen, the angle test decides"
+   "source": "assumed; only a screen. A 10 degree break rounded over 8 m peaks near 0.009"
   },
   "step_m": {
    "value": 2.0,
