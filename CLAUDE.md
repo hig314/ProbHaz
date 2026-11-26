@@ -12,7 +12,7 @@ inventory with an age filter, a statistics card per scar, a terrain-against-
 scars histogram whose brush highlights a range on the map).
 
 Not built: draw-a-polygon sampling, the profile line, DGGS's deposits and
-runouts in the histogram, any hazard model. Nothing is committed or hosted.
+runouts in the histogram, any probabilistic model. On GitHub (hig314/ProbHaz).
 
 DGGS model reproduced 2026-11-25 with the NRCS soil map (`prep/soil.py`,
 SSURGO AK652 from Soil Data Access): 97.8 % of study-area land cells classed
@@ -32,7 +32,18 @@ Open questions for Hig:
 - Value tiles total 1.1 GB for 15 layers. Fine locally; coarser steps or
   fewer layers before hosting.
 
-## Hosting plan (agreed 2026-11-25; not built)
+## Hosting (built 2026-11-25)
+
+The viewer is served at landslidescience.org `/probability/homer/` by that
+repository's `probability` app (its docs/PROBABILITY.md). THIS repository is
+the one source of the viewer: `publish/to_site.py homer` copies the JS, CSS,
+the page body (between the `ph:body` markers in `viewer/index.html`) and the
+data into the site checkout (`site_repo` in `local.json`); the data then goes
+up with that repository's `manage.py probability_push homer --write`, and
+code ships with its ordinary deploy. The page tells the viewer about itself
+through `PH_CONFIG` (`title`, `sub`, `home`, `notice`).
+
+## Hosting decisions (agreed 2026-11-25)
 
 - Home: landslidescience.org **`/probability/`**, a category for site-specific
   projects at any scale; this one at `/probability/homer/` (lowercase, as the

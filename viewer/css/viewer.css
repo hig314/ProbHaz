@@ -8,6 +8,9 @@ html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, -apple-system, "
 h1 { font-size: 16px; margin: 0 0 2px; }
 h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 0 0 8px; }
 .sub { margin: 0 0 12px; color: var(--mute); }
+.crumb { margin: 0 0 6px; font-size: 11px; }
+.crumb a { color: var(--mute); }
+.notice { margin: 0 0 12px; padding: 6px 8px; background: #fff8e1; border: 1px solid #e0b64a; border-radius: 4px; font-size: 12px; }
 section { border-top: 1px solid var(--line); padding: 12px 0; }
 /* Slider rows as on landslidescience.org /lidar/: the name and its value on one line, the slider under it. */
 label { display: block; margin: 7px 0 2px; }

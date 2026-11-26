@@ -6,5 +6,6 @@
   "dggs_gdb": "/path/to/ri2024-3-homer-ls-hz.gdb",
   "dggs_fos": "/path/to/ri2024-3-homer-ls-hz-FOS-5m_1.tif",
   "lidar_catalog": "/path/to/landslidescience/data/lidar/catalog.geojson",
-  "dem_pmtiles": "/path/to/kbay_topobathy_v1.pmtiles"
+  "dem_pmtiles": "/path/to/kbay_topobathy_v1.pmtiles",
+  "site_repo": "/path/to/landslidescience (a checkout; publish/to_site.py copies the viewer and data into it)"
 }

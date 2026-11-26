@@ -8,11 +8,14 @@
 <link href="css/viewer.css" rel="stylesheet">
 </head>
 <body>
+<!-- ph:body (publish/to_site.py copies from here to /ph:body into the site's page template) -->
 <div id="map"></div>
 
 <aside id="side">
-  <h1>Homer shallow landslides</h1>
-  <p class="sub">Terrain statistics and the DGGS inventory. Exploration only: no hazard model yet.</p>
+  <p class="crumb" id="crumb" hidden></p>
+  <h1 id="title">Homer shallow landslides</h1>
+  <p class="sub" id="sub">Terrain statistics, the DGGS inventory and a reproduction of the DGGS factor of safety.</p>
+  <p class="notice" id="notice" hidden></p>
 
   <!-- This project's own tools first; the shading panel shared with /lidar/ below them. -->
   <section>
@@ -112,6 +115,7 @@
 </div>
 
 <div id="card" class="panel" hidden></div>
+<!-- /ph:body -->
 
 <script>
 /* The one place that says where things are. On landslidescience.org these become that site's URLs. */

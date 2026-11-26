@@ -183,6 +183,11 @@
   }
 
   function build(inv) {
+    // What the hosting page says about itself (PH_CONFIG): its title, where it sits, and any notice.
+    if (C.title) $('title').textContent = C.title;
+    if (C.sub) $('sub').textContent = C.sub;
+    if (C.home) { $('crumb').hidden = false; $('crumb').innerHTML = '<a href="' + C.home.href + '">' + C.home.label + '</a>'; }
+    if (C.notice) { $('notice').hidden = false; $('notice').textContent = C.notice; }
     var statSel = $('stat');
     // The menu in the site's groups (site.json layer_groups); a layer in no group goes under "Other".
     var opt = function (L) { return '<option value="' + L.name + '">' + L.label + '</option>'; };
