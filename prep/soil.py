@@ -38,7 +38,7 @@ from shapely.geometry import mapping
 from common import ROOT, load_site, read_grid, write_grid
 
 SDA = 'https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest'
-NX, NY = 4, 3      # the window is asked for in pieces: the service caps the size of one answer
+DLON, DLAT = 0.1, 0.05     # the window is asked for in pieces this big: the service caps the size of one answer
 
 
 def ask(query):
@@ -55,31 +55,36 @@ def ask(query):
 
 
 def fetch(site, src, refetch):
+    """Ask for the window in pieces on a fixed lattice of longitude and
+    latitude (DLON x DLAT), each kept under the name of its own corner: a
+    larger window later asks only for the pieces it does not have. Files from
+    an earlier tiling (mupolygon_<i>_<j>.json) are still read."""
+    import math
     b = site['aoi']
     x0, y0, x1, y1 = transform_bounds(site['crs'], 'EPSG:4326', b['xmin'], b['ymin'], b['xmax'], b['ymax'], densify_pts=21)
-    for i in range(NX):
-        for j in range(NY):
-            f = src / f'mupolygon_{i}_{j}.json'
+    for i in range(math.floor(x0 / DLON), math.ceil(x1 / DLON)):
+        for j in range(math.floor(y0 / DLAT), math.ceil(y1 / DLAT)):
+            a, c, d, e = round(i * DLON, 4), round((i + 1) * DLON, 4), round(j * DLAT, 4), round((j + 1) * DLAT, 4)
+            f = src / f'mupolygon_lon{a}_lat{d}.json'
             if f.exists() and not refetch:
                 continue
-            a, c = x0 + (x1 - x0) * i / NX, x0 + (x1 - x0) * (i + 1) / NX
-            d, e = y0 + (y1 - y0) * j / NY, y0 + (y1 - y0) * (j + 1) / NY
             box = f'POLYGON(({a} {d},{c} {d},{c} {e},{a} {e},{a} {d}))'
             t0 = time.time()
             r = ask("SELECT P.mupolygonkey, P.mukey, P.musym, P.areasymbol, P.mupolygongeo.STAsText() AS wkt "
                     f"FROM mupolygon AS P WHERE P.mupolygongeo.STIntersects(geometry::STGeomFromText('{box}', 4326)) = 1")
             f.write_text(json.dumps(r))
-            print(f'    piece {i},{j}: {len(r.get("Table", [])) - 1} polygons, {time.time() - t0:.0f} s')
+            print(f'    piece {a},{d}: {max(0, len(r.get("Table", [])) - 1)} polygons, {time.time() - t0:.0f} s', flush=True)
             time.sleep(1)
     rows = {}
     for f in sorted(src.glob('mupolygon_*.json')):
         for row in json.loads(f.read_text()).get('Table', [])[1:]:
             rows[row[0]] = row
     names = src / 'mapunit.json'
-    if not names.exists() or refetch:
+    muname = {r[0]: r[2] for r in json.loads(names.read_text()).get('Table', [])[1:]} if names.exists() else {}
+    if refetch or {r[1] for r in rows.values()} - set(muname):
         keys = ','.join(sorted({r[1] for r in rows.values()}))
         names.write_text(json.dumps(ask(f'SELECT mukey, musym, muname FROM mapunit WHERE mukey IN ({keys})')))
-    muname = {r[0]: r[2] for r in json.loads(names.read_text()).get('Table', [])[1:]}
+        muname = {r[0]: r[2] for r in json.loads(names.read_text()).get('Table', [])[1:]}
     return rows, muname
 
 

@@ -129,7 +129,14 @@ def main(name='homer'):
     # block of the grid that holds it, so a large window does not mean every layer whole in memory.
     study = read_grid(site, 'study') == 1
     rws, cls = np.nonzero(study.any(1))[0], np.nonzero(study.any(0))[0]
-    r0, r1, c0, c1 = max(0, rws[0] - 8), rws[-1] + 9, max(0, cls[0] - 8), cls[-1] + 9
+    r0, r1, c0, c1 = rws[0], rws[-1] + 1, cls[0], cls[-1] + 1
+    for lname in ('scars', 'deposits'):                # a mapped polygon may lie outside the study area: keep it in the block
+        with fiona.open(site['dir'] / 'inventory' / 'inventory.gpkg', layer=lname) as src:
+            w = from_bounds(*src.bounds, transform=site['transform'])
+        r0, r1 = min(r0, int(w.row_off)), max(r1, int(w.row_off + w.height) + 1)
+        c0, c1 = min(c0, int(w.col_off)), max(c1, int(w.col_off + w.width) + 1)
+    r0, c0 = max(0, r0 - 8), max(0, c0 - 8)
+    r1, c1 = min(site['shape'][0], r1 + 8), min(site['shape'][1], c1 + 8)
     blk = (slice(r0, r1), slice(c0, c1))
     full = site
     site = dict(site, shape=study[blk].shape, transform=win_transform(Window(c0, r0, c1 - c0, r1 - r0), site['transform']))
