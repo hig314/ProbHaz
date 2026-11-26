@@ -1,0 +1,245 @@
+{
+ "model": "dggs_fos",
+ "title": "DGGS shallow-landslide factor of safety (RI 2024-3), reproduced",
+ "source": "Salisbury, J.B., 2024, Landslide hazard susceptibility mapping in Homer, Alaska: Alaska DGGS Report of Investigation 2024-3, doi:10.14509/31155. Method after Burns and others (2012), Oregon DOGAMI.",
+ "equation": "FOS = c/(gamma*t*sin(a)) + tan(phi)/tan(a) - m*gamma_w*tan(phi)/(gamma*tan(a)); a = slope, gamma = saturated unit weight of the soil",
+ "units_note": "Values are kept in the report's own units (lb, ft). The equation is a ratio, so any consistent set gives the same number.",
+ "parameters": {
+  "c": {
+   "value": 209,
+   "units": "lb/ft2",
+   "what": "effective cohesion",
+   "source": "Salisbury (2024), DGGS RI 2024-3, table 2 (USDA NRCS 2005, generic for the western Kenai Peninsula)"
+  },
+  "phi": {
+   "value": 25,
+   "units": "degrees",
+   "what": "effective angle of internal friction",
+   "source": "Salisbury (2024), DGGS RI 2024-3, table 2"
+  },
+  "gamma_w": {
+   "value": 64,
+   "units": "lb/ft3",
+   "what": "unit weight of water",
+   "source": "Salisbury (2024), DGGS RI 2024-3, table 2 (fresh water is 62.4)"
+  },
+  "t": {
+   "value": 5.0,
+   "units": "ft",
+   "what": "depth to the failure surface",
+   "source": "Salisbury (2024), DGGS RI 2024-3, table 2: the mapped soil column"
+  },
+  "m": {
+   "value": 1.0,
+   "units": "fraction",
+   "what": "share of the soil thickness that is saturated",
+   "source": "Salisbury (2024), DGGS RI 2024-3: fully saturated, groundwater at the surface"
+  },
+  "gamma_offset": {
+   "value": 5,
+   "units": "lb/ft3",
+   "what": "added to a soil group's dry unit weight (table 1) to get the unit weight used in the equation",
+   "source": "FITTED here to DGGS's published raster (2026-11-25): the unit weight per soil group that classes the most cells as they did. The report says saturated weight was calculated from dry and not how. Full saturation (every pore filled, Gs 2.65) would add 22 to 28 lb/ft3 to the silt loams and matches their raster worse (97.48 % of cells against 97.77 %); the best fit per group is 3 to 8 above dry (groups 6, 8-13)."
+  }
+ },
+ "slope": {
+  "layer": "slope_dggs5m",
+  "what": "The surface averaged to a 5 m grid, then the 3 x 3 (Horn) slope, as the report describes: 'a resampled, 5 m bare earth elevation model'. Theirs was the 2019 lidar; here it is the site surface."
+ },
+ "classes": {
+  "high": "FOS < 1.25 (the report: 1.0 to <1.25; cells under 1.0 are counted here as high too)",
+  "moderate": "1.25 <= FOS <= 1.5",
+  "low": "FOS > 1.5"
+ },
+ "soil": {
+  "what": "USDA NRCS soil survey map units, grouped by dry unit weight",
+  "source": "Salisbury (2024), DGGS RI 2024-3, table 1",
+  "default_group": 9,
+  "default_note": "Used where no soil map unit is known. Group 9 (Kachemak, Smokey Bay) is a mid-weight silt loam.",
+  "groups": [
+   {
+    "group": 1,
+    "dry_unit_weight_lb_ft3": 1,
+    "series": "Badland Sea Cliff",
+    "soil_type": "silt loam",
+    "map_units": [
+     "503",
+     "504"
+    ]
+   },
+   {
+    "group": 2,
+    "dry_unit_weight_lb_ft3": 2,
+    "series": null,
+    "soil_type": "gravel pit, tidal flat, urban",
+    "map_units": [
+     "563",
+     "688",
+     "704"
+    ]
+   },
+   {
+    "group": 3,
+    "dry_unit_weight_lb_ft3": 6,
+    "series": "Salamatof",
+    "soil_type": "peat",
+    "map_units": [
+     "651"
+    ]
+   },
+   {
+    "group": 4,
+    "dry_unit_weight_lb_ft3": 11,
+    "series": "Starichkof",
+    "soil_type": "peat",
+    "map_units": [
+     "677",
+     "678",
+     "679"
+    ]
+   },
+   {
+    "group": 5,
+    "dry_unit_weight_lb_ft3": 75,
+    "series": "Island",
+    "soil_type": "silt loam",
+    "map_units": [
+     "569",
+     "570",
+     "572"
+    ]
+   },
+   {
+    "group": 6,
+    "dry_unit_weight_lb_ft3": 81,
+    "series": "Mutnala; Mutnala-Starichkof-Slikok; Tuxedni",
+    "soil_type": "silt loam",
+    "map_units": [
+     "618",
+     "619",
+     "620",
+     "621",
+     "622",
+     "623",
+     "700"
+    ]
+   },
+   {
+    "group": 7,
+    "dry_unit_weight_lb_ft3": 87,
+    "series": "Doroshin; Salamatof & Doroshin; Truuli",
+    "soil_type": "mucky peat or peat over silt loam; muck",
+    "map_units": [
+     "558",
+     "559",
+     "650",
+     "676",
+     "695"
+    ]
+   },
+   {
+    "group": 8,
+    "dry_unit_weight_lb_ft3": 91,
+    "series": "Beluga-Mutnala",
+    "soil_type": "silt loam",
+    "map_units": [
+     "509"
+    ]
+   },
+   {
+    "group": 9,
+    "dry_unit_weight_lb_ft3": 94,
+    "series": "Kachemak; Smokey Bay",
+    "soil_type": "silt loam",
+    "map_units": [
+     "573",
+     "574",
+     "575",
+     "576",
+     "577",
+     "583",
+     "584",
+     "585",
+     "657"
+    ]
+   },
+   {
+    "group": 10,
+    "dry_unit_weight_lb_ft3": 97,
+    "series": "Beluga-Smokey Bay",
+    "soil_type": "silt loam",
+    "map_units": [
+     "510",
+     "511"
+    ]
+   },
+   {
+    "group": 11,
+    "dry_unit_weight_lb_ft3": 100,
+    "series": "Beluga",
+    "soil_type": "silt loam",
+    "map_units": [
+     "506",
+     "507",
+     "508"
+    ]
+   },
+   {
+    "group": 12,
+    "dry_unit_weight_lb_ft3": 106,
+    "series": "Coal Creek; Spenard; Cryaquents",
+    "soil_type": "silt loam; peat over silt loam",
+    "map_units": [
+     "538",
+     "673",
+     "674",
+     "675",
+     "701"
+    ]
+   },
+   {
+    "group": 13,
+    "dry_unit_weight_lb_ft3": 112,
+    "series": "Chunila; Clunie; Qatal; Slikok; Cryorthent",
+    "soil_type": "silt loam; mucky silt loam; peat over silt loam",
+    "map_units": [
+     "530",
+     "531",
+     "535",
+     "641",
+     "653",
+     "703"
+    ]
+   },
+   {
+    "group": 14,
+    "dry_unit_weight_lb_ft3": 116,
+    "series": "Redoubt",
+    "soil_type": "silt loam",
+    "map_units": [
+     "24"
+    ]
+   },
+   {
+    "group": 15,
+    "dry_unit_weight_lb_ft3": 119,
+    "series": "Cohoe",
+    "soil_type": "silt loam",
+    "map_units": [
+     "541"
+    ]
+   }
+  ],
+  "unit_weight_overrides": {
+   "what": "Unit weight used for groups whose table 1 dry weight cannot be meant literally (1 to 11 lb/ft3 is lighter than water)",
+   "units": "lb/ft3",
+   "source": "FITTED here to DGGS's published raster (2026-11-25): the unit weight per soil group that classes the most cells as they did. Group 1 is well determined (93.0 % agreement at 124 against 85.8 % at any light value). Groups 2 to 4 are barely constrained: little of their ground is steep.",
+   "values": {
+    "1": 124,
+    "2": 80,
+    "3": 80,
+    "4": 80
+   }
+  }
+ }
+}

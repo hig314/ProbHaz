@@ -1,0 +1,10 @@
+{
+  "_": "Copy to local.json (gitignored) and point each key at the file on this machine.",
+  "dem_bed": "/path/to/kbay_topobathy_v1.tif",
+  "dem_water": "/path/to/kbay_topobathy_v1_water.tif",
+  "dem_water_kind": "/path/to/kbay_topobathy_v1_water_kind.tif",
+  "dggs_gdb": "/path/to/ri2024-3-homer-ls-hz.gdb",
+  "dggs_fos": "/path/to/ri2024-3-homer-ls-hz-FOS-5m_1.tif",
+  "lidar_catalog": "/path/to/landslidescience/data/lidar/catalog.geojson",
+  "dem_pmtiles": "/path/to/kbay_topobathy_v1.pmtiles"
+}

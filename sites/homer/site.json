@@ -1,0 +1,116 @@
+{
+ "id": "homer",
+ "title": "Homer, Alaska",
+ "crs": "EPSG:6334",
+ "crs_note": "NAD83(2011) / UTM zone 5N; heights NAVD88 (GEOID12B)",
+ "cell_m": 2.0,
+ "aoi": {
+  "xmin": 570000,
+  "ymin": 6606000,
+  "xmax": 593000,
+  "ymax": 6622000
+ },
+ "aoi_note": "The DGGS RI 2024-3 study footprint plus a margin, snapped to the topobathy's 2 m lattice.",
+ "dem": {
+  "id": "kbay_topobathy_v1",
+  "title": "KBay Topobathy v01",
+  "source": "landslidescience.org composite (land, intertidal, sea bed and lake beds in one surface)",
+  "pmtiles": "https://lidar.landslidescience.org/pmtiles/kbay_topobathy_v1.pmtiles",
+  "local_keys": {
+   "bed": "dem_bed",
+   "water": "dem_water",
+   "water_kind": "dem_water_kind"
+  }
+ },
+ "tide_levels_navd88_m": {
+  "MHHW": 4.24,
+  "MHW": 3.98,
+  "MSL": 1.59,
+  "MLW": -0.88,
+  "MLLW": -1.38
+ },
+ "inventory": {
+  "id": "dggs_ri2024_3",
+  "citation": "Salisbury, J.B., 2024, Landslide hazard susceptibility mapping in Homer, Alaska: Alaska Division of Geological & Geophysical Surveys Report of Investigation 2024-3, 21 p., 3 sheets, doi:10.14509/31155",
+  "url": "https://doi.org/10.14509/31155",
+  "licence": "Alaska DGGS: name the source and describe any modification.",
+  "local_keys": {
+   "gdb": "dggs_gdb",
+   "fos": "dggs_fos"
+  },
+  "photo_epochs": [
+   1952,
+   1975,
+   1986,
+   2000,
+   2013,
+   2016
+  ],
+  "study_area": {
+   "local_key": "lidar_catalog",
+   "catalog_id": "homer_2019",
+   "note": "ASSUMED: the data footprint of the 2019 DGGS lidar (Raw Data File 2021-2, doi:10.14509/30591) that the scarps and deposits were mapped on. The report publishes no study-area polygon; the air-photo coverage behind the scars may differ."
+  },
+  "fos_classes": {
+   "1": "moderate (FOS 1.25-1.5)",
+   "2": "high (FOS 1-1.25)"
+  },
+  "fos_classes_note": "The raster carries codes 1 and 2 with no legend. Named here from the report text (high = FOS 1 to <1.25, moderate = 1.25 to 1.5, at saturated conditions) and from slope: code 2 sits on the steeper ground (median 39 degrees against 26)."
+ },
+ "stats": {
+  "scales_m": [
+   6,
+   14,
+   30
+  ],
+  "curvature_scale_m": 14,
+  "relief_window_m": 50,
+  "stream_area_m2": 5000
+ },
+ "layer_groups": [
+  {
+   "title": "Models",
+   "layers": [
+    "fos_dggs",
+    "fos_dggs_class"
+   ]
+  },
+  {
+   "title": "Published by DGGS",
+   "layers": [
+    "dggs_fos"
+   ]
+  },
+  {
+   "title": "Slope and form",
+   "layers": [
+    "slope_6m",
+    "slope_14m",
+    "slope_30m",
+    "slope_dggs5m",
+    "aspect_14m",
+    "curv_prof_14m",
+    "curv_tan_14m",
+    "rough_14m",
+    "relief_50m"
+   ]
+  },
+  {
+   "title": "Water and position",
+   "layers": [
+    "sca",
+    "twi",
+    "hab",
+    "dist_base"
+   ]
+  },
+  {
+   "title": "Ground",
+   "layers": [
+    "surface",
+    "cover",
+    "soil_group"
+   ]
+  }
+ ]
+}

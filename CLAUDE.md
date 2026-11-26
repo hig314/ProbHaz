@@ -1,0 +1,138 @@
+# ProbHaz: project guide
+
+Probabilistic hazard mapping from geographic factors and Monte Carlo methods.
+First site and first hazard: **shallow landslides around Homer, Alaska**.
+The repository is public; `data/` and `local.json` are not in it.
+
+## Where things stand (2026-11-25)
+
+Built and checked in the browser: the whole prep pipeline and a first viewer
+(3D terrain, statistic drape with a recolourable range, cursor probe, the
+inventory with an age filter, a statistics card per scar, a terrain-against-
+scars histogram whose brush highlights a range on the map).
+
+Not built: draw-a-polygon sampling, the profile line, DGGS's deposits and
+runouts in the histogram, any hazard model. Nothing is committed or hosted.
+
+DGGS model reproduced 2026-11-25 with the NRCS soil map (`prep/soil.py`,
+SSURGO AK652 from Soil Data Access): 97.8 % of study-area land cells classed
+as in their raster. Their dry-to-saturated rule is not published; the unit
+weight used is FITTED to their raster (dry + 5 lb/ft3; group 1 = 124; groups
+2-4 = 80, weakly constrained) and declared as such in the parameter file.
+What still differs is slope (their 2019 lidar against the topobathy), not soil.
+
+Open questions for Hig:
+- The **study area** (the denominator of every frequency ratio) is ASSUMED to
+  be the 2019 lidar footprint; the report has no polygon.
+- DGGS's FOS raster has codes 1 and 2 and no legend; named moderate / high
+  from the report text and from which sits on steeper ground.
+- The public DEM pyramid on R2 refuses other origins (CORS), so a GitHub
+  Pages copy cannot read it until that origin is allowed or the page moves
+  onto landslidescience.org. `serve.py` serves a local copy meanwhile.
+- Value tiles total 1.1 GB for 15 layers. Fine locally; coarser steps or
+  fewer layers before hosting.
+
+## Hosting plan (agreed 2026-11-25; not built)
+
+- Home: landslidescience.org **`/probability/`**, a category for site-specific
+  projects at any scale; this one at `/probability/homer/` (lowercase, as the
+  rest of that site). The word is deliberate: the aim is real probabilities,
+  not "susceptibility".
+- **One page template to start, written to be inherited.** A project may need
+  its own tools or layout, so the shared page is a base template with blocks
+  and a project overrides only what differs. In the viewer the same holds:
+  shared modules, plus an optional per-site script.
+- **An unpublished analysis sits behind sign-in**, in that site's existing
+  accounts at the lowest role (`data_users`, which every new account gets).
+  Consequence: its data must NOT go on the public R2 bucket, where anyone
+  could read it past the gate. It is served by Django from the droplet, the
+  way gated lidar is, and moves to R2 when the analysis is published.
+- Layers: more are coming, so the work is on finding one's way between them
+  (`layer_groups` in `site.json` groups the menu), not on cutting them down.
+- The viewer's URL parameters become permanent once a link is shared
+  (that site's rule: additive only). Settle the names before going public.
+
+## Design rules (Hig's, 2026-11-25)
+
+1. **Numbers from the native grid, pictures from tiles.** Every statistic is
+   computed in Python on the site's 2 m UTM lattice. Web-Mercator tiles are for
+   display only: a slope read off a resampled tile depends on the zoom.
+2. **One aligned grid stack is the backbone.** `data/<site>/grid/*.tif` share
+   one lattice and are registered in `grid/stack.json` (label, units, method,
+   percentiles). The viewer shows that stack and the models read it.
+3. **Probabilistic assumptions are explicit and tweakable.** When the hazard
+   model is built, every assumed distribution (strength, soil depth, wetness,
+   trigger recurrence, ...) is a named entry in one declared parameter file,
+   with units, the distribution and where it came from. Nothing probabilistic
+   is a constant inside the code. A run records its parameter file, seed and
+   input stack versions, so a sensitivity study is: change an entry, rerun,
+   compare two recorded runs.
+4. **The hazard model must be able to drive landscape evolution.** The intended
+   test of a model is whether topography like today's, canyon geometry in
+   particular, emerges from the recurrence it infers. So the model is written
+   as a function of a grid stack that returns failure rates and volumes per
+   cell, with no dependence on the files or the viewer, so that an evolution
+   loop can call it on a surface it is changing. The terrain statistics here
+   are also the measures that comparison will use, which is why they are
+   plain geometry with stated definitions.
+5. **Standalone now, on landslidescience.org later.** The viewer is static
+   files using the same parts as that site's `/lidar/` page (MapLibre,
+   PMTiles, `maplibre-gl-demshade`), kept in self-contained modules with no
+   build step so a later move is a copy, not a rewrite.
+6. **A new site is a new `sites/<id>/site.json`**, not a code change. Machine
+   paths go in `local.json` (gitignored), keyed from the site file.
+
+## Layout
+
+- `sites/homer/site.json`: AOI, CRS, DEM and inventory provenance, tide levels,
+  statistic scales.
+- `prep/`: offline Python, run in this order with `/opt/anaconda3/bin/python3`:
+  (`soil.py`, run once before `model/dggs_fos.py`: the NRCS soil map -> `soil_group`.)
+  1. `crop_dem.py`: the AOI window of the topobathy (read by index, never
+     resampled) -> `bed`, `surface` (inland water at its surface), `cover`.
+  2. `inventory.py`: the DGGS geodatabase -> `inventory/inventory.gpkg` (site
+     CRS) and GeoJSON (EPSG:4326), with the modifications recorded.
+  3. `terrain_stats.py [form|flow]`: slope at three scales, aspect, profile
+     and tangential curvature, roughness, relief; D-infinity contributing
+     area, wetness index, height above and distance to base level.
+     Definitions and sign conventions are in its docstring.
+  4. `context.py`: `study` (where the inventory could have recorded a
+     landslide) and `dggs_fos` (DGGS's own susceptibility classes).
+  5. `zonal.py`: per-scar and per-deposit statistics tables, and binned
+     cell counts for terrain against scars by age (`zonal/`).
+  6. `tiles.py`: the stack as value tiles (numbers, not colours) + `tiles.json`.
+  Do not run two steps at once: each rewrites `grid/stack.json`.
+- `model/`: hazard models, each a plain function of arrays plus a runner.
+  `dggs_fos.py` reproduces the DGGS factor of safety as a continuous layer
+  (`fos_dggs`); its numbers are in `sites/homer/models/dggs_fos.json`. After
+  a model run, rerun `prep/tiles.py homer <layers>` and `prep/zonal.py`.
+- `data/<site>/`: built products. `work/` holds WhiteboxTools intermediates.
+- `viewer/`: static page, no build step. `index.html` holds `PH_CONFIG`, the
+  one place that says where data lives. `js/value_tiles.js` (the `valtile://`
+  protocol: colours value tiles in the page, reads values back),
+  `js/hist.js`, `js/app.js`; `vendor/` is a copy of `maplibre-gl-demshade`.
+- `serve.py`: dev server with HTTP Range. `./serve.py` then
+  http://localhost:8765/viewer/ . Check JS with `node --check`.
+
+## Data
+
+- **Surface**: KBay Topobathy v01 (`kbay_topobathy_v1`), the landslidescience.org
+  composite, 2 m, NAD83(2011) / UTM 5N, NAVD88. A v2 is being built in
+  `landslidescience-topobathy`; the DEM is named in `site.json` so a new
+  version is a rerun of `prep/`.
+- **Inventory**: Salisbury (2024), DGGS RI 2024-3, doi:10.14509/31155. Scars
+  from air photos are dated only to the interval between photo sets. DGGS's
+  licence: name the source and describe modifications (`inventory.json` does).
+  Any published copy must carry both.
+
+## Working here
+
+- Python is `/opt/anaconda3/bin/python3` (rasterio, fiona, shapely, scipy,
+  whitebox; no geopandas, pyproj or numba). GDAL tools come with QGIS.
+- Check a numerical routine against an analytic case before running it on the
+  DEM, and report the check.
+- Hig is the domain expert (geomorphology). A result Hig calls
+  physically wrong is wrong: find the mechanism rather than tuning.
+- Related code to borrow from, not edit: `../landslidescience` (the `/lidar/`
+  viewer, `dem_read.js`, `tools/terrain/`), `../maplibre-gl-demshade`,
+  `../geomorph_sandbox` (process models).
