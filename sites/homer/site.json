@@ -7,10 +7,10 @@
  "aoi": {
   "xmin": 570000,
   "ymin": 6606000,
-  "xmax": 593000,
-  "ymax": 6622000
+  "xmax": 635000,
+  "ymax": 6636000
  },
- "aoi_note": "The DGGS RI 2024-3 study footprint plus a margin, snapped to the topobathy's 2 m lattice.",
+ "aoi_note": "From the south-west corner of the first window (the DGGS RI 2024-3 footprint plus a margin) to the north-east corner of the topobathy, to take in the canyons north-east of Homer (Hig, 2026-11-26). On the topobathy's 2 m lattice. North of about y = 6620 km the land surface is the Kenai Peninsula 2008 lidar, not the Homer 2019 survey: an older survey with its own ground filtering, which matters wherever sharpness is compared across the two.",
  "dem": {
   "id": "kbay_topobathy_v1",
   "title": "KBay Topobathy v01",

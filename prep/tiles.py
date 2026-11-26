@@ -121,7 +121,8 @@ def main(*args):
     reg = out / 'tiles.json'
     done = {e['name']: e for e in json.loads(reg.read_text())['layers']} if reg.exists() else {}
     todo = [L for L in stack['layers'] if L['name'] not in SKIP and (not args or L['name'] in args)]
-    with Pool(min(5, len(todo))) as pool:
+    # three at a time: on a large window each worker holds several GB at the deepest zoom
+    with Pool(min(3, len(todo))) as pool:
         for entry in pool.starmap(build, [(site, L, out) for L in todo]):
             done[entry['name']] = entry
     order = [L['name'] for L in stack['layers']]

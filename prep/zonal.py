@@ -125,9 +125,26 @@ def main(name='homer'):
     layers = [L for L in stack['layers'] if L['kind'] != 'class' and L['name'] != 'bed']
     out = site['dir'] / 'zonal'
     out.mkdir(exist_ok=True)
-    grids = {L['name']: read_grid(site, L['name']) for L in layers}
+    # Everything here is about the study area, which may be a small part of the site window: work on the
+    # block of the grid that holds it, so a large window does not mean every layer whole in memory.
+    study = read_grid(site, 'study') == 1
+    rws, cls = np.nonzero(study.any(1))[0], np.nonzero(study.any(0))[0]
+    r0, r1, c0, c1 = max(0, rws[0] - 8), rws[-1] + 9, max(0, cls[0] - 8), cls[-1] + 9
+    blk = (slice(r0, r1), slice(c0, c1))
+    full = site
+    site = dict(site, shape=study[blk].shape, transform=win_transform(Window(c0, r0, c1 - c0, r1 - r0), site['transform']))
+
+    def read_block(_site, lname):                      # the same block of any layer
+        import rasterio
+        with rasterio.open(full['grid'] / f'{lname}.tif') as r:
+            g = r.read(1, window=Window(c0, r0, site['shape'][1], site['shape'][0]))
+            if g.dtype.kind == 'f':
+                g[g == r.nodata] = np.nan
+            return g
+    grids = {L['name']: read_block(site, L['name']) for L in layers}
     surface = grids['surface']
-    ref = (read_grid(site, 'study') == 1) & (read_grid(site, 'cover') == 1)
+    ref = study[blk] & (read_block(site, 'cover') == 1)
+    del study
     cell2 = site['cell_m'] ** 2
 
     with fiona.open(site['dir'] / 'inventory' / 'inventory.gpkg', layer='scars') as src:
