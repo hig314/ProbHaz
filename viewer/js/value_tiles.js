@@ -44,6 +44,10 @@ PH.ValueTiles = (function () {
     // then yellow 40, red 45, purple 50 (the angle of repose), black at 90. `at` places the stops, in degrees.
     slope: {at: [0, 10, 32, 40, 45, 50, 90],
             stops: [[0, 151, 8], [255, 255, 255], [235, 236, 226], [255, 236, 0], [240, 0, 0], [184, 0, 255], [0, 0, 0]]},
+    // Diffusion age and the like: strongest where the value is LOW (a young, sharp edge), fading as it rises.
+    // The purple arm of the landslidescience.org /inventory/ overlays (OPERA_RAMP; tools/susc_purple_ramps.py),
+    // where dark means it matters more, so these layers read with the susceptibility overlays there.
+    age: [[123, 50, 148, 255], [194, 165, 207, 215], [231, 212, 232, 150]],
     circular: [[196, 78, 82], [221, 204, 119], [85, 168, 104], [76, 114, 176], [129, 114, 179], [196, 78, 82]]
   };
   var CLASS_COLORS = {

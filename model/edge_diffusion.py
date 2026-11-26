@@ -369,21 +369,21 @@ def main(name='homer'):
     layer('edge_dangle', m['dihedral'], label='Edge: angle between the two sides', units='degrees', display=[v['min_dihedral'], 70],
           method=where + f"Each side's slope is the mean over {v['side_n'] * v['step_m']:.0f} m just beyond the rounded band. On a level "
                          'edge this equals the change in slope angle; on an edge that plunges it is smaller.')
-    layer('edge_width', r['width'], label='Edge: rounding width', units='m', display=[1, 9],
+    layer('edge_width', r['width'], label='Edge: rounding width', ramp='age', units='m', display=[1, 9],
           method=where + f"Half the distance between the points where 16 % and 84 % of the change in slope has happened, with the "
                          f"grid's own blur ({v['width_floor']} m) removed. This is the measurement; the layers after it are readings of it.")
     layer('edge_asym', m['asym'], label='Edge: asymmetry of the rounding', units='ratio', display=[0.4, 2.4],
           method=where + 'Upper half-width over lower half-width. Near 1: symmetric, as a corner made sharp once and then diffused. '
                          'Near 2: rounded on the upper side and sharp below, as an edge that retreats steadily. Unreliable where the width is at the floor.')
-    layer('edge_kt_width', r['kt_width'], label='Edge: diffusion age kappa*t, from width', units='m2', kind='log', display=[0.5, 40],
+    layer('edge_kt_width', r['kt_width'], label='Edge: diffusion age kappa*t, from width', ramp='age', units='m2', kind='log', display=[0.5, 40],
           method=where + 'Reading 1: a corner made sharp at one moment, then linear diffusion. kappa*t = width^2 / 2. ' + nocal)
-    layer('edge_kt_peak', r['kt_peak'], label='Edge: diffusion age kappa*t, from peak curvature', units='m2', kind='log', display=[0.5, 40],
+    layer('edge_kt_peak', r['kt_peak'], label='Edge: diffusion age kappa*t, from peak curvature', ramp='age', units='m2', kind='log', display=[0.5, 40],
           method=where + 'Reading 2: the same model from the sharpest curvature: kappa*t = dS^2 / (4 pi peak^2). More sensitive to roughness '
                          'than the width reading, and biased young by it. ' + nocal)
-    layer('edge_kt_nl', r['kt_nl'], label='Edge: diffusion age kappa*t, slope-dependent transport', units='m2', kind='log', display=[0.5, 40],
+    layer('edge_kt_nl', r['kt_nl'], label='Edge: diffusion age kappa*t, slope-dependent transport', ramp='age', units='m2', kind='log', display=[0.5, 40],
           method=where + f"Reading 3: reading 1 divided by (1 + {v['nl_b']} s^2), s the mean gradient of the two sides: transport that "
                          'speeds up with slope (Andrews and Bucknam 1987) rounds an edge sooner. ' + nocal)
-    layer('edge_retreat_len', r['retreat_len'], label='Edge: steady-retreat length kappa/v', units='m', display=[1, 12],
+    layer('edge_retreat_len', r['retreat_len'], label='Edge: steady-retreat length kappa/v', ramp='age', units='m', display=[1, 12],
           method=where + 'Reading 4: an edge retreating at a steady rate v, never reset. Length = (x84 - x16) / 1.658 = kappa / v. '
                          f"NOT CALIBRATED: at {v['kappa_nominal']} m2/yr, 5 m would be a retreat of {v['kappa_nominal'] / 5 * 1000:.0f} mm/yr. "
                          'Only meaningful where the asymmetry layer is well above 1.')
