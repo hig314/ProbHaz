@@ -31,6 +31,15 @@ measures 1.09 m wide, so kappa*t under 0.6 m2 is invisible; the width and
 peak-curvature readings of the same model disagree by a median factor of 5;
 edges beside scars under 75 years old are not reliably at the floor. So the
 one-corner, one-age model does not describe most edges at this resolution.
+Second pass, same day: edges are kept on the angle between their sides in
+the plane perpendicular to the edge (`min_dihedral`, 5 degrees), while the
+diffusion readings stay in the vertical plane (agreed with Hig). Each side's
+slope is now read just beyond the rounded band, not at a fixed distance,
+which is what lets short slopes above a gully be measured. CAUTION: this
+measures the innermost kink, so widths came out much narrower than with
+fixed windows (median 1.5 m against 2 to 6 m). Which of the two is the
+"rounding" is an open question of method, not a detail. Gentle breaks with
+5 cm of noise read too narrow in the synthetic check.
 
 Open questions for Hig:
 - The **study area** (the denominator of every frequency ratio) is ASSUMED to

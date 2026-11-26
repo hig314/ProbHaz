@@ -3,12 +3,6 @@
  "title": "Rounding of sharp convex edges, read as diffusion",
  "status": "Proof of concept on the 2 m grid. Nothing here is calibrated: kappa is a nominal value for reading the legends, not a result.",
  "parameters": {
-  "min_dangle": {
-   "value": 10,
-   "units": "degrees",
-   "what": "smallest change in slope angle across an edge for it to be kept, measured in the vertical plane across the edge",
-   "source": "Hig, 2026-11-26: first 30 (flat to a 30 degree slope), then much smaller breaks; 10 is the first value tried, not a decision"
-  },
   "min_convexity": {
    "value": 0.004,
    "units": "1/m",
@@ -22,19 +16,10 @@
    "source": "the grid's cell"
   },
   "samples": {
-   "value": 25,
+   "value": 41,
    "units": "count",
-   "what": "samples per profile (so 24 m either side)",
-   "source": "assumed"
-  },
-  "outer_m": {
-   "value": [
-    10,
-    24
-   ],
-   "units": "m",
-   "what": "distance from the edge over which each side's slope is taken",
-   "source": "assumed; an edge rounded over more than about 10 m cannot be measured with it"
+   "what": "samples per profile (so 40 m either side)",
+   "source": "assumed; sets the widest rounding that can be measured"
   },
   "stack": {
    "value": 5,
@@ -73,9 +58,9 @@
    "source": "NOT CALIBRATED. Order of magnitude recalled for wet forested ground; no Homer measurement"
   },
   "max_misfit": {
-   "value": 0.2,
+   "value": 0.25,
    "units": "fraction of the slope change",
-   "what": "largest r.m.s. difference between a profile's slopes and the smooth step fitted to them; above it the profile is compound or rough and is dropped",
+   "what": "largest r.m.s. difference, within the band and the two side windows, between a profile's slopes and the smooth step fitted to them",
    "source": "assumed. On Homer it keeps about half of the edges that pass the angle test"
   },
   "max_offset_m": {
@@ -83,6 +68,36 @@
    "units": "m",
    "what": "how far the middle of the slope change may sit from the crest cell the profile was drawn through",
    "source": "assumed"
+  },
+  "min_dihedral": {
+   "value": 5,
+   "units": "degrees",
+   "what": "smallest angle between the two sides of an edge, in the plane perpendicular to the edge, for it to be kept",
+   "source": "Hig, 2026-11-26: 30 at first, then subtler breaks, thresholded in the ridge-perpendicular plane. 5 is the value tried, not a decision"
+  },
+  "band_frac": {
+   "value": 0.15,
+   "units": "fraction of peak curvature",
+   "what": "the rounded band runs outward from the sharpest curvature for as long as curvature stays above this share of it",
+   "source": "assumed; a Gaussian band cut there keeps 95 % of the slope change"
+  },
+  "side_n": {
+   "value": 3,
+   "units": "samples",
+   "what": "slopes just beyond the band averaged for each side's slope (6 m)",
+   "source": "assumed; short so that a slope with a gully at its foot is read on the slope"
+  },
+  "centre_m": {
+   "value": 4.0,
+   "units": "m",
+   "what": "how far from the crest cell the sharpest curvature is looked for",
+   "source": "assumed"
+  },
+  "misfit_floor": {
+   "value": 0.015,
+   "units": "gradient",
+   "what": "a profile is never dropped for a slope misfit under this, however small the break (about 0.9 degrees)",
+   "source": "assumed; without it a small break fails on roughness alone"
   }
  }
 }
