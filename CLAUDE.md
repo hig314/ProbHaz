@@ -41,6 +41,14 @@ fixed windows (median 1.5 m against 2 to 6 m). Which of the two is the
 "rounding" is an open question of method, not a detail. Gentle breaks with
 5 cm of noise read too narrow in the synthetic check.
 
+Site window, 2026-11-26: the north-west side of Kachemak Bay, Anchor Point
+to the Fox / Sheep valley (806 km2 of land), cut by `aoi_polygon` in
+`site.json` (a line drawn by eye down the bay; cells outside are empty in
+every layer). The inventory study area is still the 2019 lidar footprint
+(87.9 km2 of land), so frequency ratios are unchanged. Outside the DGGS soil
+table (281 km2 of land) the factor of safety uses the default soil group.
+North of about y = 6620 km the surface is 2008 lidar. Value tiles: 5.9 GB.
+
 Open questions for Hig:
 - The **study area** (the denominator of every frequency ratio) is ASSUMED to
   be the 2019 lidar footprint; the report has no polygon.
