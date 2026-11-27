@@ -1,0 +1,39 @@
+{
+ "what": "Debris-flow runout from mapped scars with D-Claw. Proof of concept: NOT calibrated, and no value here has been fitted to anything in Homer.",
+ "solver": "D-Claw 1.0.0 (George, Barnhart and Iverson 2025, doi:10.5066/P13GUXUT; model of George and Iverson 2014, Proc. R. Soc. A 470) on Clawpack 5.14.0",
+ "default_catchment": "v",
+ "parameters": {
+  "source_depth_m": {"value": 1.524, "units": "m", "from": "the 5 ft soil column of the DGGS factor of safety (RI 2024-3). ASSUMED to be the depth that failed."},
+  "m0": {"value": 0.62, "units": "solid volume fraction", "from": "ASSUMED: a loose soil, just below m_crit, so it contracts and liquefies as it shears. The value D-Claw's examples use is 0.63."},
+  "m_crit": {"value": 0.64, "units": "solid volume fraction", "from": "D-Claw example value"},
+  "mref": {"value": 0.60, "units": "solid volume fraction", "from": "D-Claw example value"},
+  "kref": {"value": 1e-10, "units": "m2", "from": "D-Claw example value (permeability at mref); a silty soil. Sets how long high pore pressure lasts."},
+  "phi": {"value": 32.0, "units": "degrees", "from": "ASSUMED basal friction angle; D-Claw example value. The DGGS model uses 25 degrees WITH cohesion, which D-Claw's flow does not have."},
+  "pressure_ratio": {"value": 1.0, "units": "basal pore pressure / hydrostatic", "from": "saturated to the surface with no excess pressure, as the DGGS model assumes (m = 1)"},
+  "rho_s": {"value": 2700.0, "units": "kg/m3", "from": "D-Claw example value"},
+  "rho_f": {"value": 1000.0, "units": "kg/m3", "from": "water"},
+  "delta": {"value": 0.001, "units": "m", "from": "D-Claw example value (grain size)"},
+  "mu": {"value": 0.005, "units": "Pa s", "from": "D-Claw example value (pore-fluid viscosity)"},
+  "alpha_c": {"value": 0.01, "units": "-", "from": "D-Claw example value (compressibility coefficient)"},
+  "c1": {"value": 1.0, "units": "-", "from": "D-Claw example value"},
+  "sigma_0": {"value": 1000.0, "units": "Pa", "from": "D-Claw example value"},
+  "manning_n": {"value": 0.025, "units": "s/m^(1/3)", "from": "D-Claw example value (drag on the fluid part)"},
+  "t_final_s": {"value": 300, "units": "s", "from": "long enough for a flow down a canyon a few hundred metres long; the summary reports what is still moving"},
+  "frames": {"value": 31, "units": "count", "from": "saved depth fields, for the volume check"},
+  "arrival_depth_m": {"value": 0.01, "units": "m", "from": "the depth that counts as reached"}
+ },
+ "catchments": {
+  "v": {
+   "what": "DGGS Laharz catchment 'v' (59.678, -151.445): small, one mapped deposit, shallow scars only.",
+   "window": {"xmin": 587150, "ymin": 6616300, "xmax": 587800, "ymax": 6617100}
+  }
+ },
+ "scenarios": {
+  "scar349": {"what": "one scar, 1952-1975", "scars": ["scar-349"]},
+  "scar420": {"what": "one scar, 1975-1986", "scars": ["scar-420"]},
+  "scars_1975_1986": {"what": "every scar of the 1975-1986 interval in the catchment, at once", "scars": ["scar-417", "scar-418", "scar-419", "scar-420", "scar-421", "scar-422"]},
+  "scar349_stiff": {"what": "scar-349, denser soil that dilates (m0 above m_crit)", "scars": ["scar-349"], "set": {"m0": 0.66}},
+  "scar349_loose": {"what": "scar-349, looser soil", "scars": ["scar-349"], "set": {"m0": 0.56}},
+  "scar349_sandy": {"what": "scar-349, a hundred times more permeable", "scars": ["scar-349"], "set": {"kref": 1e-8}}
+ }
+}

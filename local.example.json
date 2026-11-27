@@ -7,5 +7,6 @@
   "dggs_fos": "/path/to/ri2024-3-homer-ls-hz-FOS-5m_1.tif",
   "lidar_catalog": "/path/to/landslidescience/data/lidar/catalog.geojson",
   "dem_pmtiles": "/path/to/kbay_topobathy_v1.pmtiles",
-  "site_repo": "/path/to/landslidescience (a checkout; publish/to_site.py copies the viewer and data into it)"
+  "site_repo": "/path/to/landslidescience (a checkout; publish/to_site.py copies the viewer and data into it)",
+  "claw": "/path/to/clawpack (5.14.0, with D-Claw cloned inside it and built; see model/debris_flow.py)"
 }
