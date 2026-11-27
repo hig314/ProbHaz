@@ -5,12 +5,63 @@
  "crs_note": "NAD83(2011) / UTM zone 5N; heights NAVD88 (GEOID12B)",
  "cell_m": 2.0,
  "aoi": {
-  "xmin": 570000,
+  "xmin": 562000,
   "ymin": 6606000,
-  "xmax": 635000,
+  "xmax": 618000,
   "ymax": 6636000
  },
- "aoi_note": "From the south-west corner of the first window (the DGGS RI 2024-3 footprint plus a margin) to the north-east corner of the topobathy, to take in the canyons north-east of Homer (Hig, 2026-11-26). On the topobathy's 2 m lattice. North of about y = 6620 km the land surface is the Kenai Peninsula 2008 lidar, not the Homer 2019 survey: an older survey with its own ground filtering, which matters wherever sharpness is compared across the two.",
+ "aoi_note": "The north-west side of Kachemak Bay, from Anchor Point to the Fox River / Sheep Creek valley at the head of the bay, with nothing south-east of the bay (Hig, 2026-11-26). The window is this rectangle on the topobathy's 2 m lattice; aoi_polygon cuts it. North of about y = 6620 km the land surface is the Kenai Peninsula 2008 lidar, not the Homer 2019 survey: an older survey with its own ground filtering, which matters wherever sharpness is compared across the two.",
+ "aoi_polygon": [
+  [
+   562000,
+   6636000
+  ],
+  [
+   617710,
+   6636000
+  ],
+  [
+   617709,
+   6635842
+  ],
+  [
+   614000,
+   6632500
+  ],
+  [
+   611000,
+   6630000
+  ],
+  [
+   608000,
+   6626000
+  ],
+  [
+   604000,
+   6622000
+  ],
+  [
+   601500,
+   6618000
+  ],
+  [
+   596500,
+   6614000
+  ],
+  [
+   593000,
+   6608000
+  ],
+  [
+   592000,
+   6606000
+  ],
+  [
+   562000,
+   6606000
+  ]
+ ],
+ "aoi_polygon_note": "Site CRS. Cells whose centre is outside are empty in every layer. The south-east side is a line drawn by eye down the middle of the bay and up the valley floor at its head to the point Hig gave (59.84344, -150.89936); it is not a mapped boundary. Land cells along the cut at the head of the bay are treated as shore by the flow routing, so base level there is an artefact within a flow path of the line.",
  "dem": {
   "id": "kbay_topobathy_v1",
   "title": "KBay Topobathy v01",

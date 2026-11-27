@@ -11,6 +11,9 @@ Writes to data/<site>/grid/:
            flow routing read: a lake bed's slope is not a hillslope.
   cover    1 land, 2 inland water, 3 intertidal, 4 subtidal
 
+If the site has an `aoi_polygon`, cells outside it are left empty (cover 0),
+and so are empty in every layer built from these.
+
 The window is read by index, never resampled: the AOI is snapped to the
 source's own 2 m lattice and this fails if it is not.
 
@@ -54,6 +57,13 @@ def main(name='homer'):
     keys = site['dem']['local_keys']
     bed = read(keys['bed'], site)
     water = read(keys['water'], site)
+    if site.get('aoi_polygon'):         # the window is a rectangle; the site may be only part of it
+        from rasterio.features import rasterize
+        inside = rasterize([{'type': 'Polygon', 'coordinates': [site['aoi_polygon'] + site['aoi_polygon'][:1]]}],
+                           out_shape=site['shape'], transform=site['transform'], dtype='uint8') == 1
+        bed[~inside] = np.nan
+        water[~inside] = np.nan
+        del inside
     tides = site['tide_levels_navd88_m']
     print(f'{name}: {bed.shape[1]} x {bed.shape[0]} cells, bed {np.nanmin(bed):.1f} to {np.nanmax(bed):.1f} m, '
           f'{np.isnan(bed).sum()} empty cells')
