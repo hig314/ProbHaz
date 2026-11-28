@@ -197,8 +197,8 @@ def write_tif(path, a, transform, crs):
 
 def scenarios(C, catchment):
     """The named scenarios, plus every source x material pair of the sweep."""
-    out = {k: S for k, S in C.get('scenarios', {}).items() if S.get('catchment', catchment) == catchment}
-    sw = C.get('sweep')
+    out = {k: S for k, S in C.get('scenarios', {}).items() if S.get('catchment', C['default_catchment']) == catchment}
+    sw = C['catchments'][catchment].get('sweep', C.get('sweep'))     # a catchment may carry its own sweep
     if sw:
         for sk, src in sw['sources'].items():
             for mk, mat in sw['materials'].items():
@@ -239,6 +239,8 @@ def run_one(args):
     lith = (p['m0'] * p['rho_s'] + (1 - p['m0']) * p['rho_f']) / p['rho_f']
     assert p['pressure_ratio'] <= lith, f'pressure_ratio above lithostatic ({lith:.2f}) for m0 = {p["m0"]}'
     src_mask = burn([scars[i][1] for i in S['scars']])
+    if p.get('source_min_slope_deg'):                  # only the steep part of a mapped track is taken as source
+        src_mask &= read_block(site, 'slope_30m', win) >= p['source_min_slope_deg']
     source = np.where(src_mask, p['source_depth_m'], 0).astype('float32')
     vol0 = float(source.sum() * cell * cell)
     out = site['dir'] / 'debris_flow' / catchment / sname
@@ -282,6 +284,24 @@ def run_one(args):
                 deposit_slope_deg_p50=round(float(np.median(slope[dep])), 1) if dep.any() else None,
                 ground_smoothing_m=dict(p50=round(float(np.median(dg)), 3), p99=round(float(np.percentile(dg, 99)), 3), max=round(float(dg.max()), 2)),
                 overlap={})
+    if K.get('fan_apex'):                              # how the deposit is spread down the fan, in rings round its apex
+        yy, xx = np.mgrid[0:shp[0], 0:shp[1]]
+        dist = np.hypot(b['xmin'] + (xx + 0.5) * cell - K['fan_apex'][0], b['ymax'] - (yy + 0.5) * cell - K['fan_apex'][1])
+        onfan = gentle & ~src_mask & (ground < K['fan_apex'][2])
+        rings = []
+        for d0 in range(0, int(K.get('fan_length_m', 1500)), 100):
+            ring = onfan & (dist >= d0) & (dist < d0 + 100)
+            covered = ring & (r['h_final'] > 0.02)
+            rings.append(dict(from_m=d0, volume_m3=round(float(r['h_final'][ring].sum() * c2), 1), covered_m2=float(covered.sum() * c2),
+                              thickness_m=round(float(r['h_final'][covered].mean()), 3) if covered.any() else None))
+        summ['down_fan'] = rings
+    by_id = {f['properties']['id']: shape(f['geometry']) for f in fiona.open(gp, layer='deposits')}
+    for i in K.get('target_deposits', []):
+        m = burn([by_id[i]])
+        thick = r['h_final'] > 0.02
+        summ['overlap'][i] = dict(their_m2=float(m.sum() * c2), their_share_covered=round(float((m & thick).sum() / m.sum()), 3),
+                                  our_deposit_share_inside=round(float(r['h_final'][m].sum() / max(1e-9, r['h_final'][~src_mask].sum())), 3),
+                                  mean_thickness_inside_m=round(float(r['h_final'][m].mean()), 3))
     for val, poly in laharz.items():
         m = burn([poly])
         summ['overlap'][f'laharz_{val}'] = dict(their_m2=float(m.sum() * c2),
@@ -342,11 +362,12 @@ def picture(name, catchment, C):
     gp = site['dir'] / 'inventory' / 'inventory.gpkg'
     laharz = {f['properties']['value']: shape(f['geometry']) for f in fiona.open(gp, layer='runouts')
               if f['properties']['catchment'] == catchment}
-    deposits = [d for d in (shape(f['geometry']) for f in fiona.open(gp, layer='deposits'))
-                if d.intersects(box(b['xmin'], b['ymin'], b['xmax'], b['ymax']))]
+    deposits = [(f['properties']['id'], shape(f['geometry'])) for f in fiona.open(gp, layer='deposits')]
+    deposits = [(i, d) for i, d in deposits if d.intersects(box(b['xmin'], b['ymin'], b['xmax'], b['ymax']))]
     ext = (b['xmin'], b['xmax'], b['ymin'], b['ymax'])
     hs = LightSource(315, 45).hillshade(ground.astype('float64'), dx=cell, dy=cell, vert_exag=1)
-    sw = C['sweep']
+    sw = C['catchments'][catchment].get('sweep', C.get('sweep'))
+    targets = C['catchments'][catchment].get('target_deposits', [])
     rows, cols = list(sw['sources']), list(sw['materials'])
     asp = (b['ymax'] - b['ymin']) / (b['xmax'] - b['xmin'])
     fig, axs = plt.subplots(len(rows), len(cols), figsize=(3.6 * len(cols), 3.6 * asp * len(rows) + 0.8), squeeze=False)
@@ -371,9 +392,9 @@ def picture(name, catchment, C):
             if '25' in laharz:
                 for g in getattr(laharz['25'], 'geoms', [laharz['25']]):
                     ax.plot(*g.exterior.xy, color='#1f6fb4', lw=0.9)
-            for dp in deposits:
+            for i_d, dp in deposits:
                 for g in getattr(dp, 'geoms', [dp]):
-                    ax.plot(*g.exterior.xy, color='#1a8a3a', lw=1.2)
+                    ax.plot(*g.exterior.xy, color='#1a8a3a', lw=2.0 if i_d in targets else 0.8)
             ax.set_xlim(ext[0], ext[1])
             ax.set_ylim(ext[2], ext[3])
             g = s['on_gentle_ground']

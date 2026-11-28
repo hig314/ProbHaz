@@ -107,7 +107,79 @@
    "parallel": 3,
    "threads": 3,
    "fan_note": "'Gentle ground' is slope_30m below fan_slope_deg: a stand-in for the fan, which has no mapped outline. The fan below this canyon slopes 4 to 14 degrees.",
-   "window_note": "Reaches the shore, so a flow can run the whole fan. Sea cells carry the sea bed; a flow that reaches them runs on over it (no water there)."
+   "window_note": "Reaches the shore, so a flow can run the whole fan. Sea cells carry the sea bed; a flow that reaches them runs on over it (no water there).",
+   "fan_apex": [
+    587650,
+    6616560,
+    140
+   ],
+   "fan_length_m": 1300
+  },
+  "ChinaPoot": {
+   "what": "DGGS Laharz catchment 'ChinaPoot', East End Road (fan apex about 59.6843, -151.4268). Two long tracks dated 1964 (scar-341, scar-342) end in a mapped 1964 deposit of 5.1 ha (dep-36): one event with a known footprint. The fan below slopes a steady 4.4 to 5.9 degrees for a kilometre.",
+   "window": {
+    "xmin": 587850,
+    "ymin": 6615800,
+    "xmax": 589500,
+    "ymax": 6618200
+   },
+   "fan_slope_deg": 15,
+   "fan_apex": [
+    588580,
+    6617301,
+    150
+   ],
+   "fan_length_m": 1500,
+   "target_deposits": [
+    "dep-36"
+   ],
+   "parallel": 3,
+   "threads": 3,
+   "sweep": {
+    "what": "The 1964 event. The mapped 'scars' are whole tracks from the rim to the canyon mouth, so what failed and what was only run over is not known: three guesses at the source, each well drained and poorly drained.",
+    "sources": {
+     "heads": {
+      "what": "the parts of the two 1964 tracks steeper than 30 degrees, 1.5 m",
+      "scars": [
+       "scar-341",
+       "scar-342"
+      ],
+      "set": {
+       "source_min_slope_deg": 30
+      }
+     },
+     "tracks_thin": {
+      "what": "the whole of both tracks, 0.5 m",
+      "scars": [
+       "scar-341",
+       "scar-342"
+      ],
+      "set": {
+       "source_depth_m": 0.5
+      }
+     },
+     "tracks": {
+      "what": "the whole of both tracks, 1.5 m: everything the flow crossed was stripped",
+      "scars": [
+       "scar-341",
+       "scar-342"
+      ]
+     }
+    },
+    "materials": {
+     "slab": {
+      "what": "m0 0.62, saturated, no excess pressure",
+      "set": {}
+     },
+     "liq_tight": {
+      "what": "m0 0.62, pore pressure 1.9 x hydrostatic, a hundred times less permeable",
+      "set": {
+       "pressure_ratio": 1.9,
+       "kref": 1e-12
+      }
+     }
+    }
+   }
   }
  },
  "sweep": {
@@ -231,7 +303,8 @@
     "segregation": 1,
     "beta_seg": 1.0
    },
-   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)",
+   "catchment": "v"
   },
   "seg_six_scars__liq_tight": {
    "scars": [
@@ -248,7 +321,8 @@
     "segregation": 1,
     "beta_seg": 1.0
    },
-   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)",
+   "catchment": "v"
   },
   "seg_all_scars__slab": {
    "scars": [
@@ -273,7 +347,8 @@
     "segregation": 1,
     "beta_seg": 1.0
    },
-   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)",
+   "catchment": "v"
   },
   "seg_all_scars__liq_tight": {
    "scars": [
@@ -300,7 +375,8 @@
     "segregation": 1,
     "beta_seg": 1.0
    },
-   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)",
+   "catchment": "v"
   }
  },
  "scenarios_note": "Hig, 2026-11-27: the debris in these flows may make a stiff front that clogs channels and spreads the flow. D-Claw's nearest mechanism is size segregation."
