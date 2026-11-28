@@ -129,7 +129,9 @@
   {
    "title": "Debris flow (example, uncalibrated)",
    "layers": [
-    "df_woodard_change"
+    "df_woodard_change",
+    "df_woodard_depth",
+    "df_woodard_speed"
    ]
   },
   {

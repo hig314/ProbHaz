@@ -408,13 +408,17 @@ def picture(name, catchment, C):
     print(f"  {root / 'sweep.png'}")
 
 
-def to_stack(name, catchment, scenario, layer):
-    """One run as a layer of the site's grid stack, for the viewer: the change
-    in the surface, deposit thickness at the end minus what was laid on the
-    source at the start. Negative where ground was lost, positive where it was
-    gained; cells that changed by less than 1 cm are left empty.
+def to_stack(name, catchment, scenario, prefix):
+    """One run as layers of the site's grid stack, for the viewer:
+      <prefix>_change  the change in the surface: deposit thickness at the end
+                       minus what was laid on the source at the start. Negative
+                       where ground was lost, positive where it was gained;
+                       cells that changed by less than 1 cm are left empty.
+      <prefix>_depth   the greatest flow depth at any time
+      <prefix>_speed   the greatest flow speed at any time
+    The last two only where the flow was ever at least 1 cm deep.
 
-        model/debris_flow.py homer --layer <catchment> <scenario> <layer name>
+        model/debris_flow.py homer --layer <catchment> <scenario> <prefix>
     """
     import rasterio
     from common import write_grid
@@ -424,20 +428,34 @@ def to_stack(name, catchment, scenario, layer):
     d = site['dir'] / 'debris_flow' / catchment / scenario
     S = json.loads((d / 'summary.json').read_text())
     rd = lambda k: np.maximum(rasterio.open(d / f'{k}.tif').read(1), 0)
+    c0, r0 = round((b['xmin'] - a['xmin']) / cell), round((a['ymax'] - b['ymax']) / cell)
+
+    def whole(block):
+        full = np.full(site['shape'], np.nan, 'float32')
+        full[r0:r0 + block.shape[0], c0:c0 + block.shape[1]] = block
+        return full
+    run = (f"One D-Claw run ({C['solver']}), UNCALIBRATED, an example and not a forecast or a reconstruction. "
+           f"Source: {S['what']} ({S['source_volume_m3']:.0f} m3 over {S['source_area_m2']:.0f} m2, on today's ground). ")
+    end = f" Scenario {scenario} in sites/{name}/models/debris_flow.json."
     change = rd('h_final') - rd('source_m')
     change[np.abs(change) < 0.01] = np.nan
-    full = np.full(site['shape'], np.nan, 'float32')
-    c0, r0 = round((b['xmin'] - a['xmin']) / cell), round((a['ymax'] - b['ymax']) / cell)
-    full[r0:r0 + change.shape[0], c0:c0 + change.shape[1]] = change
     gain, loss = float(np.nansum(change[change > 0]) * cell * cell), float(-np.nansum(change[change < 0]) * cell * cell)
-    write_grid(site, layer, full, label=f'Debris flow example, {catchment}: ground lost and gained', units='m', kind='diverging',
-               ramp='change', display=[-1.5, 0.5],
-               method=f"One D-Claw run ({C['solver']}), UNCALIBRATED, an example and not a forecast or a reconstruction. "
-                      f"Source: {S['what']} ({S['source_volume_m3']:.0f} m3 over {S['source_area_m2']:.0f} m2, on today's ground). "
-                      f"Shown: deposit thickness after {S['parameters']['t_final_s']} s minus the thickness laid on the source; "
-                      f"purple is ground lost ({loss:.0f} m3), green ground gained ({gain:.0f} m3); changes under 1 cm are not shown. "
-                      f"Scenario {scenario} in sites/{name}/models/debris_flow.json.")
+    write_grid(site, f'{prefix}_change', whole(change), label=f'Debris flow example, {catchment}: ground lost and gained', units='m',
+               kind='diverging', ramp='change', display=[-1.5, 0.5],
+               method=run + f"Shown: deposit thickness after {S['parameters']['t_final_s']} s minus the thickness laid on the source; "
+                            f"purple is ground lost ({loss:.0f} m3), green ground gained ({gain:.0f} m3); changes under 1 cm are not shown." + end)
     print(f'  lost {loss:.0f} m3, gained {gain:.0f} m3')
+    hmax = rd('h_max')
+    reached = hmax >= 0.01
+    write_grid(site, f'{prefix}_depth', whole(np.where(reached, hmax, np.nan)), label=f'Debris flow example, {catchment}: greatest flow depth',
+               units='m', kind='log', display=[0.02, 3],
+               method=run + f"Shown: the greatest depth of flow at any time in the {S['parameters']['t_final_s']} s of the run, where it was "
+                            "ever at least 1 cm. On the source this includes the slab as it was laid." + end)
+    write_grid(site, f'{prefix}_speed', whole(np.where(reached, rd('speed_max'), np.nan)), label=f'Debris flow example, {catchment}: greatest flow speed',
+               units='m/s', display=[0, 12],
+               method=run + f"Shown: the greatest speed of flow at any time in the {S['parameters']['t_final_s']} s of the run, where the flow "
+                            "was ever at least 1 cm deep. Depth-averaged; the highest values are thin flow on the steep scars and are "
+                            "the least reliable." + end)
 
 
 if __name__ == '__main__':
