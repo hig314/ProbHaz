@@ -4,7 +4,7 @@ Probabilistic hazard mapping from geographic factors and Monte Carlo methods.
 First site and first hazard: **shallow landslides around Homer, Alaska**.
 The repository is public; `data/` and `local.json` are not in it.
 
-## Where things stand (2026-11-25)
+## Where things stand (2026-11-28)
 
 Built and checked in the browser: the whole prep pipeline and a first viewer
 (3D terrain, statistic drape with a recolourable range, cursor probe, the
@@ -48,6 +48,53 @@ every layer). The inventory study area is still the 2019 lidar footprint
 (87.9 km2 of land), so frequency ratios are unchanged. Outside the DGGS soil
 table (281 km2 of land) the factor of safety uses the default soil group.
 North of about y = 6620 km the surface is 2008 lidar. Value tiles: 5.9 GB.
+The droplet has about 3.7 GB free (96 % full, 2026-11-28); a block-storage
+volume was discussed and not bought.
+
+Debris-flow runout, proof of concept 2026-11-27/28 (`model/debris_flow.py`,
+`sites/homer/models/debris_flow.json`; D-Claw 1.0.0 inside Clawpack 5.14.0,
+outside this repository, at `claw` in `local.json`; executable built with
+`make new` in its `dclaw/examples/radial_slide`). A slab laid on today's
+ground over mapped scar polygons, one 2 m level, no entrainment. NOT
+calibrated. Three catchments: `v` (small, a concave 10-to-3 degree cone),
+`ChinaPoot` (East End Road; two 1964 tracks and the mapped 1964 deposit
+dep-36), `Woodard` (the viewer example). Outputs in
+`data/homer/debris_flow/<catchment>/<source>__<material>/`, one `sweep.png`
+per catchment. `--layer <catchment> <scenario> <prefix>` writes a run into
+the grid stack as `<prefix>_change` (ground lost and gained, purple-green
+ramp `change`), `_depth` and `_speed`; then `prep/tiles.py`. Live in the
+viewer: `df_woodard_*` (all 21 canyon scars at once, poorly drained).
+Findings so far, to be kept in mind:
+- Even a plain saturated soil slab (solids 0.62) leaves the canyon and
+  deposits on the fan. Runout is set by volume and by how long pore pressure
+  lasts (permeability `kref`: a hundredfold cut about doubles reach), hardly
+  by water content, which drains in a minute or two at the default `kref`.
+- Well-drained flows deposit at the fan head, 0.2 to 0.3 m thick wherever
+  unconfined; poorly drained ones follow the incised channel, spill from it,
+  and leave a thin veneer the length of the fan. The mapped 1964 deposit is
+  matched by the well-drained runs (53 to 65 % covered) and missed by the
+  poorly drained (14 %, though those ran before the dry-tolerance fix).
+- Hig: the real fans have a uniform gradient (Bear Creek 2.3-2.9 degrees,
+  Woodard 3.2-4.3, East End 4.4-5.9, each over 0.7 to 1.1 km), so deposit
+  thickness should be even along the fan. No single run sheets a whole fan.
+- Size segregation (D-Claw's coarse front) makes levees and a snout: it
+  confines the flow, it does not spread it. Set aside by Hig.
+Pitfalls already paid for:
+- A qinit file for q element 4 is read as the solid FRACTION m, not h*m.
+  The first sweep (27 Nov, morning) was void for this; none is written now
+  and the run asserts the starting fraction.
+- `dry_tolerance` at GeoClaw's 1 mm deletes the film a thin liquefied front
+  sheds (a run kept 14 to 86 % of its volume). It is 0.1 mm now (99 %).
+  Runs in `v` and `ChinaPoot` predate that: their poorly drained reach and
+  cover are understated. They have not been rerun.
+- Clawpack master does not build D-Claw; v5.14.0 does. The topography file
+  is padded two cells so edge cells have ground.
+- Solids in well-drained runs came out 12 % HIGH in one check; unexplained.
+- Peak speeds of 28 to 40 m/s are thin flow off steep scars; not examined.
+- A run takes 10 to 45 minutes (3 at once, 3 threads each).
+Not done: entrainment, channel water or stored canyon fill as source, a
+blocked channel (Hig's clogging idea), the two ChinaPoot fans separated in
+the down-fan numbers, a run long enough to come to rest in Woodard.
 
 Open questions for Hig:
 - The **study area** (the denominator of every frequency ratio) is ASSUMED to
@@ -142,6 +189,8 @@ through `PH_CONFIG` (`title`, `sub`, `home`, `notice`).
   6. `tiles.py`: the stack as value tiles (numbers, not colours) + `tiles.json`.
   Do not run two steps at once: each rewrites `grid/stack.json`.
 - `model/`: hazard models, each a plain function of arrays plus a runner.
+  `debris_flow.py` runs D-Claw from mapped scars (see above; needs `claw`
+  in `local.json`).
   `dggs_fos.py` reproduces the DGGS factor of safety as a continuous layer
   (`fos_dggs`); its numbers are in `sites/homer/models/dggs_fos.json`. After
   a model run, rerun `prep/tiles.py homer <layers>` and `prep/zonal.py`.
