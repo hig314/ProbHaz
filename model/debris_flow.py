@@ -27,7 +27,7 @@ thickness, cell size, parameters -> fields. It knows nothing of the site.
 Written to data/<site>/debris_flow/<catchment>/<scenario>/: GeoTIFFs on the
 site lattice block (h_max, speed_max, arrival_s, h_final, source_m),
 summary.json, and the solver's own directory (run/). And one picture per
-catchment, compare.png, of every scenario against DGGS's Laharz runouts and
+catchment, sweep.png, of every sweep run against DGGS's Laharz runouts and
 mapped deposits.
 """
 import json
@@ -81,7 +81,6 @@ def simulate(ground, source, cell, P, rundir, *, x0=0.0, y0=0.0, threads=8):
     x1, y1 = x0 + W * cell, y0 + H * cell
     _tt3(rundir / 'ground.tt3', ground, x0, y0, cell)
     _tt3(rundir / 'h0.tt3', source, x0, y0, cell)
-    _tt3(rundir / 'hm0.tt3', source * P['m0'], x0, y0, cell)
 
     r = cdata.ClawRunData('dclaw', 2)
     c = r.clawdata
@@ -113,7 +112,8 @@ def simulate(ground, source, cell, P, rundir, *, x0=0.0, y0=0.0, threads=8):
     r.refinement_data.variable_dt_refinement_ratios = True
     r.topo_data.topofiles.append([3, str(rundir / 'ground.tt3')])
     r.qinitdclaw_data.qinitfiles.append([3, 1, str(rundir / 'h0.tt3')])
-    r.qinitdclaw_data.qinitfiles.append([3, 4, str(rundir / 'hm0.tt3')])
+    # No file for the solid fraction: D-Claw then starts every wet cell at m0. (A file for q element 4 is read
+    # as the FRACTION m, not as h*m; giving it h*m made the first sweep far drier than its labels said.)
     r.fgmax_data.num_fgmax_val = 5
     fg = fgmax_tools.FGmaxGrid()
     fg.point_style = 2
@@ -125,12 +125,13 @@ def simulate(ground, source, cell, P, rundir, *, x0=0.0, y0=0.0, threads=8):
     fo.fgno, fo.point_style, fo.output_format = 1, 2, 'binary32'
     fo.nx, fo.ny, fo.x1, fo.x2, fo.y1, fo.y2 = W, H, x0, x1, y0, y1
     fo.tstart, fo.tend, fo.nout = 0.0, float(P['t_final_s']), int(P['frames'])
-    fo.q_out_vars = [1, 2, 3, 4]
+    fo.q_out_vars = [1, 2, 3, 4, 5, 6]
     r.fgout_data.fgout_grids.append(fo)
     d = r.dclaw_data
     for k in ('rho_f', 'rho_s', 'm_crit', 'm0', 'mref', 'kref', 'phi', 'delta', 'mu', 'alpha_c', 'c1', 'sigma_0'):
         setattr(d, k, P[k])
-    d.src2method, d.alphamethod, d.segregation, d.beta_seg, d.chi0, d.chie = 2, 1, 0, 0.0, 0.5, 0.5
+    d.src2method, d.alphamethod, d.chi0, d.chie = 2, 1, P.get('chi0', 0.5), 0.5
+    d.segregation, d.beta_seg, d.delta_kr_order = int(P.get('segregation', 0)), P.get('beta_seg', 0.0), P.get('delta_kr_order', 2.0)
     d.bed_normal, d.theta_input, d.entrainment, d.entrainment_rate, d.entrainment_method, d.me = 0, 0.0, 0, 0.0, 1, P['m0']
     r.pinitdclaw_data.init_ptype = 3
     r.pinitdclaw_data.init_pratio = P['pressure_ratio']
@@ -163,8 +164,13 @@ def simulate(ground, source, cell, P, rundir, *, x0=0.0, y0=0.0, threads=8):
         f = fo.read_frame(k)
         h = np.asarray(f.q[0])
         series.append((float(f.t), float(h.sum() * cell * cell)))
+        if k == 1:                                   # the solver must start at the solid fraction asked for
+            m_start = np.asarray(f.q[3])[h > 0.5 * source.max()] / h[h > 0.5 * source.max()]
+            assert abs(np.median(m_start) - P['m0']) < 0.005, ('solid fraction at the start', float(np.median(m_start)), P['m0'])
     res['h_final'] = np.asarray(f.q[0], 'float32').T[::-1]
     res['hm_final'] = np.asarray(f.q[3], 'float32').T[::-1]
+    res['m_final'] = (np.asarray(f.q[3]) / np.maximum(np.asarray(f.q[0]), 1e-6)).astype('float32').T[::-1]
+    res['chi_final'] = (np.asarray(f.q[5]) / np.maximum(np.asarray(f.q[0]), 1e-6)).astype('float32').T[::-1]
     res['speed_final'] = (np.hypot(f.q[1], f.q[2]) / np.maximum(f.q[0], 1e-6)).astype('float32').T[::-1]
     res['series'] = series
     res['wall_s'] = wall
@@ -248,7 +254,8 @@ def run_one(args):
     still = r['speed_final'][r['h_final'] > 0.01]
     slope = read_block(site, 'slope_30m', win)
     dep = (r['h_final'] > 0.05) & ~src_mask
-    gentle = slope < K['fan_slope_deg']
+    gentle = (slope < K['fan_slope_deg']) & (read_block(site, 'cover', win) == 1)     # land only
+    sea = read_block(site, 'cover', win) == 3
     c2 = cell * cell
     ys, xs = np.nonzero(src_mask)
     wy, wx = np.nonzero(wet)
@@ -269,6 +276,9 @@ def run_one(args):
                                       deposit_m3=round(float(r['h_final'][dep & gentle].sum() * c2), 1),
                                       deposit_share=round(float(r['h_final'][dep & gentle].sum() / max(1e-9, r['h_final'].sum())), 3),
                                       deposit_mean_thickness_m=round(float(r['h_final'][dep & gentle].mean()), 2) if (dep & gentle).any() else None),
+                reached_sea=bool((wet & sea).any()), volume_in_sea_m3=round(float(r['h_final'][sea].sum() * c2), 1),
+                deposit_thickness_m=dict(zip(('p50', 'p90', 'max'), (round(float(x), 2) for x in np.percentile(r['h_final'][dep & gentle], [50, 90, 100])))) if (dep & gentle).any() else None,
+                deposit_solid_fraction_p50=round(float(np.median(r['m_final'][dep])), 3) if dep.any() else None,
                 deposit_slope_deg_p50=round(float(np.median(slope[dep])), 1) if dep.any() else None,
                 ground_smoothing_m=dict(p50=round(float(np.median(dg)), 3), p99=round(float(np.percentile(dg, 99)), 3), max=round(float(dg.max()), 2)),
                 overlap={})
@@ -282,7 +292,7 @@ def run_one(args):
         summ['overlap']['mapped_deposits'] = dict(their_m2=float(m.sum() * c2),
                                                   their_share_reached=round(float((m & wet).sum() / max(1, m.sum())), 3))
     (out / 'summary.json').write_text(json.dumps(summ, indent=1))
-    for k in ('h_max', 'speed_max', 'arrival_s', 'h_final'):
+    for k in ('h_max', 'speed_max', 'arrival_s', 'h_final', 'm_final', 'chi_final'):
         write_tif(out / f'{k}.tif', np.where(r['h_max'] >= 1e-3, r[k], np.nan), tr, site['crs'])
     write_tif(out / 'source_m.tif', source, tr, site['crs'])
     g = summ['on_gentle_ground']
@@ -292,7 +302,7 @@ def run_one(args):
           f"{g['deposit_share']}, {g['deposit_mean_thickness_m']} m thick; Laharz-25 reached "
           f"{summ['overlap'].get('laharz_25', {}).get('their_share_reached')}; mapped deposit "
           f"{summ['overlap'].get('mapped_deposits', {}).get('their_share_reached')}; speed max {summ['speed_max_m_s']}; "
-          f"still moving {summ['still_moving_at_end_m_s']}; edge {summ['reached_window_edge']}", flush=True)
+          f"still moving {summ['still_moving_at_end_m_s']}; edge {summ['reached_window_edge']}; sea {summ['reached_sea']}", flush=True)
     return sname
 
 
@@ -301,6 +311,11 @@ def main(name='homer', catchment=None, only=None):
     C = json.loads((ROOT / 'sites' / name / 'models' / 'debris_flow.json').read_text())
     catchment = catchment or C['default_catchment']
     todo = [s for s in scenarios(C, catchment) if not only or s == only or s.startswith(only + '__') or s.endswith('__' + only)]
+    v = {k: p['value'] for k, p in C['parameters'].items()}
+    def done_already(sn):                              # a run whose recorded parameters are today's is not run again
+        f = load_site(name)['dir'] / 'debris_flow' / catchment / sn / 'summary.json'
+        return f.exists() and json.loads(f.read_text())['parameters'] == dict(v, **scenarios(C, catchment)[sn].get('set', {}))
+    todo = [s for s in todo if not done_already(s)]
     _claw()
     with Pool(C['catchments'][catchment].get('parallel', 3)) as pool:
         done = list(pool.imap(run_one, [(name, catchment, s) for s in todo]))
@@ -367,7 +382,7 @@ def picture(name, catchment, C):
                          fontsize=7)
     fig.suptitle(f'Catchment {catchment}: D-Claw greatest flow depth (0.01 to 3 m, log). Black: source. Blue: DGGS Laharz runout, '
                  f'25 % volume. Green: mapped deposit. Sources down, materials across. Uncalibrated.', fontsize=9)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.985))
     fig.savefig(root / 'sweep.png', dpi=100)
     print(f"  {root / 'sweep.png'}")
 

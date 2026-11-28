@@ -79,12 +79,12 @@
    "from": "D-Claw example value (drag on the fluid part)"
   },
   "t_final_s": {
-   "value": 600,
+   "value": 900,
    "units": "s",
    "from": "long enough for a flow down a canyon a few hundred metres long; the summary reports what is still moving"
   },
   "frames": {
-   "value": 61,
+   "value": 91,
    "units": "count",
    "from": "saved depth fields, for the volume check"
   },
@@ -99,14 +99,15 @@
    "what": "DGGS Laharz catchment 'v' (59.678, -151.445): small, one mapped deposit, shallow scars only.",
    "window": {
     "xmin": 587150,
-    "ymin": 6616000,
-    "xmax": 588000,
+    "ymin": 6615100,
+    "xmax": 588400,
     "ymax": 6617100
    },
    "fan_slope_deg": 15,
    "parallel": 3,
    "threads": 3,
-   "fan_note": "'Gentle ground' is slope_30m below fan_slope_deg: a stand-in for the fan, which has no mapped outline. The fan below this canyon slopes 4 to 14 degrees."
+   "fan_note": "'Gentle ground' is slope_30m below fan_slope_deg: a stand-in for the fan, which has no mapped outline. The fan below this canyon slopes 4 to 14 degrees.",
+   "window_note": "Reaches the shore, so a flow can run the whole fan. Sea cells carry the sea bed; a flow that reaches them runs on over it (no water there)."
   }
  },
  "sweep": {
@@ -177,44 +178,130 @@
   },
   "materials": {
    "slab": {
-    "what": "saturated, no excess pressure (the first test)",
+    "what": "m0 0.62, saturated, no excess pressure",
     "set": {}
    },
-   "half_liq": {
-    "what": "pore pressure 1.5 x hydrostatic",
+   "m55": {
+    "what": "m0 0.55",
     "set": {
-     "pressure_ratio": 1.5
+     "m0": 0.55
     }
    },
-   "liquefied": {
-    "what": "pore pressure 1.9 x hydrostatic, nearly the whole weight",
+   "m45": {
+    "what": "m0 0.45",
     "set": {
-     "pressure_ratio": 1.9
+     "m0": 0.45
     }
    },
    "liq_tight": {
-    "what": "the same, a hundred times less permeable, so the pressure lasts",
+    "what": "m0 0.62, pore pressure 1.9 x hydrostatic, a hundred times less permeable",
     "set": {
      "pressure_ratio": 1.9,
      "kref": 1e-12
     }
    },
-   "wet_tight": {
-    "what": "looser and wetter (m0 0.55), nearly liquefied, low permeability",
+   "m55_tight": {
+    "what": "m0 0.55, a hundred times less permeable",
     "set": {
      "m0": 0.55,
-     "pressure_ratio": 1.85,
      "kref": 1e-12
     }
    },
-   "slurry": {
-    "what": "a slurry (m0 0.45), nearly liquefied, low permeability",
+   "m45_tight": {
+    "what": "m0 0.45, a hundred times less permeable",
     "set": {
      "m0": 0.45,
-     "pressure_ratio": 1.7,
      "kref": 1e-12
     }
    }
+  },
+  "materials_note": "The wetter mixes start at hydrostatic pressure: being looser than m_crit they contract as they shear and raise their own pore pressure. The first sweep (2026-11-27 morning) is void: its solid fractions were not the ones labelled."
+ },
+ "scenarios": {
+  "seg_six_scars__slab": {
+   "scars": [
+    "scar-417",
+    "scar-418",
+    "scar-419",
+    "scar-420",
+    "scar-421",
+    "scar-422"
+   ],
+   "set": {
+    "segregation": 1,
+    "beta_seg": 1.0
+   },
+   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+  },
+  "seg_six_scars__liq_tight": {
+   "scars": [
+    "scar-417",
+    "scar-418",
+    "scar-419",
+    "scar-420",
+    "scar-421",
+    "scar-422"
+   ],
+   "set": {
+    "pressure_ratio": 1.9,
+    "kref": 1e-12,
+    "segregation": 1,
+    "beta_seg": 1.0
+   },
+   "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+  },
+  "seg_all_scars__slab": {
+   "scars": [
+    "scar-169",
+    "scar-171",
+    "scar-172",
+    "scar-173",
+    "scar-174",
+    "scar-175",
+    "scar-176",
+    "scar-177",
+    "scar-349",
+    "scar-417",
+    "scar-418",
+    "scar-419",
+    "scar-420",
+    "scar-421",
+    "scar-422",
+    "scar-508"
+   ],
+   "set": {
+    "segregation": 1,
+    "beta_seg": 1.0
+   },
+   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; slab with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
+  },
+  "seg_all_scars__liq_tight": {
+   "scars": [
+    "scar-169",
+    "scar-171",
+    "scar-172",
+    "scar-173",
+    "scar-174",
+    "scar-175",
+    "scar-176",
+    "scar-177",
+    "scar-349",
+    "scar-417",
+    "scar-418",
+    "scar-419",
+    "scar-420",
+    "scar-421",
+    "scar-422",
+    "scar-508"
+   ],
+   "set": {
+    "pressure_ratio": 1.9,
+    "kref": 1e-12,
+    "segregation": 1,
+    "beta_seg": 1.0
+   },
+   "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)"
   }
- }
+ },
+ "scenarios_note": "Hig, 2026-11-27: the debris in these flows may make a stiff front that clogs channels and spreads the flow. D-Claw's nearest mechanism is size segregation."
 }
