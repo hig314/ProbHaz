@@ -189,15 +189,28 @@ def write_tif(path, a, transform, crs):
         w.write(np.where(np.isfinite(a), a, -9999).astype('float32'), 1)
 
 
-def main(name='homer', catchment=None, only=None):
+def scenarios(C, catchment):
+    """The named scenarios, plus every source x material pair of the sweep."""
+    out = {k: S for k, S in C.get('scenarios', {}).items() if S.get('catchment', catchment) == catchment}
+    sw = C.get('sweep')
+    if sw:
+        for sk, src in sw['sources'].items():
+            for mk, mat in sw['materials'].items():
+                out[f'{sk}__{mk}'] = dict(scars=src['scars'], set=dict(src.get('set', {}), **mat.get('set', {})),
+                                          what=f"{src['what']}; {mat['what']}")
+    return out
+
+
+def run_one(args):
+    name, catchment, sname = args
     import fiona
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
-    from shapely.geometry import mapping, shape
+    from shapely.geometry import box, mapping, shape
     site = load_site(name)
     C = json.loads((ROOT / 'sites' / name / 'models' / 'debris_flow.json').read_text())
-    catchment = catchment or C['default_catchment']
     K = C['catchments'][catchment]
+    S = scenarios(C, catchment)[sname]
     v = {k: p['value'] for k, p in C['parameters'].items()}
     cell = site['cell_m']
     a, b = site['aoi'], K['window']
@@ -215,100 +228,148 @@ def main(name='homer', catchment=None, only=None):
     laharz = {f['properties']['value']: shape(f['geometry']) for f in fiona.open(gp, layer='runouts')
               if f['properties']['catchment'] == catchment}
     deposits = [shape(f['geometry']) for f in fiona.open(gp, layer='deposits')]
-    from shapely.geometry import box
     deposits = [d for d in deposits if d.intersects(box(b['xmin'], b['ymin'], b['xmax'], b['ymax']))]
-    out_root = site['dir'] / 'debris_flow' / catchment
-    done = {}
-    for sname, S in C['scenarios'].items():
-        if S.get('catchment', catchment) != catchment or (only and sname != only):
-            continue
-        p = dict(v, **S.get('set', {}))
-        src_mask = burn([scars[i][1] for i in S['scars']])
-        source = np.where(src_mask, p['source_depth_m'], 0).astype('float32')
-        vol0 = float(source.sum() * cell * cell)
-        out = out_root / sname
-        out.mkdir(parents=True, exist_ok=True)
-        print(f'{sname}: scars {S["scars"]}, {src_mask.sum() * cell * cell:.0f} m2 x {p["source_depth_m"]} m = {vol0:.0f} m3', flush=True)
-        r = simulate(ground, source, cell, p, out / 'run', x0=b['xmin'], y0=b['ymin'])
-        dg = np.abs(r['ground_seen'] - ground)       # the solver averages the ground over each cell: a slight smoothing
-        assert np.median(dg) < 0.1 and dg.max() < 3, ('the solver did not see the ground as given', np.median(dg), dg.max())
-        wet = r['h_max'] >= p['arrival_depth_m']
-        moved = wet & ~src_mask
-        still = r['speed_final'][r['h_final'] > 0.01]
-        slope = read_block(site, 'slope_6m', win)
-        summ = dict(scenario=sname, catchment=catchment, scars=S['scars'], ages=[scars[i][0]['age'] for i in S['scars']],
-                    parameters=p, source_area_m2=float(src_mask.sum() * cell * cell), source_volume_m3=vol0,
-                    volume_series=r['series'], wall_s=round(r['wall_s'], 1),
-                    volume_end_over_start=round(r['series'][-1][1] / vol0, 4),
-                    left_on_source_fraction=round(float(r['h_final'][src_mask].sum() * cell * cell / vol0), 3),
-                    inundated_m2=float(wet.sum() * cell * cell), inundated_outside_source_m2=float(moved.sum() * cell * cell),
-                    h_max_m=round(float(np.nanmax(r['h_max'])), 2), speed_max_m_s=round(float(np.nanmax(r['speed_max'])), 1),
-                    still_moving_at_end_m_s=round(float(np.percentile(still, 95)), 3) if still.size else 0.0,
-                    reached_window_edge=bool(wet[0].any() or wet[-1].any() or wet[:, 0].any() or wet[:, -1].any()),
-                    lowest_reach_m=round(float(ground[wet].min()), 1), source_top_m=round(float(ground[src_mask].max()), 1),
-                    deposit_slope_deg_p50=round(float(np.median(slope[(r['h_final'] > 0.05) & ~src_mask])), 1)
-                    if ((r['h_final'] > 0.05) & ~src_mask).any() else None,
-                    ground_smoothing_m=dict(p50=round(float(np.median(dg)), 3), p99=round(float(np.percentile(dg, 99)), 3), max=round(float(dg.max()), 2)),
-                    overlap={})
-        for val, poly in laharz.items():
-            m = burn([poly])
-            summ['overlap'][f'laharz_{val}'] = dict(their_m2=float(m.sum() * cell * cell),
-                                                    their_share_reached=round(float((m & wet).sum() / max(1, m.sum())), 3),
-                                                    our_share_inside=round(float((m & moved).sum() / max(1, moved.sum())), 3))
-        if deposits:
-            m = burn(deposits)
-            summ['overlap']['mapped_deposits'] = dict(their_m2=float(m.sum() * cell * cell),
-                                                      their_share_reached=round(float((m & wet).sum() / max(1, m.sum())), 3))
-        (out / 'summary.json').write_text(json.dumps(summ, indent=1))
-        for k in ('h_max', 'speed_max', 'arrival_s', 'h_final'):
-            write_tif(out / f'{k}.tif', np.where(r['h_max'] >= 1e-3, r[k], np.nan), tr, site['crs'])
-        write_tif(out / 'source_m.tif', source, tr, site['crs'])
-        print(f"  {summ['wall_s']} s; volume end/start {summ['volume_end_over_start']}; left on the source "
-              f"{summ['left_on_source_fraction']}; reached {summ['inundated_outside_source_m2']:.0f} m2 beyond the source, "
-              f"down to {summ['lowest_reach_m']} m (source top {summ['source_top_m']} m); h max {summ['h_max_m']} m, "
-              f"speed max {summ['speed_max_m_s']} m/s; still moving {summ['still_moving_at_end_m_s']} m/s; "
-              f"edge {summ['reached_window_edge']}; overlap {summ['overlap']}", flush=True)
-        done[sname] = (r, src_mask, summ)
-    if done and not only:
-        picture(out_root / 'compare.png', ground, cell, b, done, laharz, deposits, catchment)
+    p = dict(v, **S.get('set', {}))
+    lith = (p['m0'] * p['rho_s'] + (1 - p['m0']) * p['rho_f']) / p['rho_f']
+    assert p['pressure_ratio'] <= lith, f'pressure_ratio above lithostatic ({lith:.2f}) for m0 = {p["m0"]}'
+    src_mask = burn([scars[i][1] for i in S['scars']])
+    source = np.where(src_mask, p['source_depth_m'], 0).astype('float32')
+    vol0 = float(source.sum() * cell * cell)
+    out = site['dir'] / 'debris_flow' / catchment / sname
+    out.mkdir(parents=True, exist_ok=True)
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        r = simulate(ground, source, cell, p, out / 'run', x0=b['xmin'], y0=b['ymin'], threads=K.get('threads', 3))
+    dg = np.abs(r['ground_seen'] - ground)       # the solver averages the ground over each cell: a slight smoothing
+    assert np.median(dg) < 0.1 and dg.max() < 3, ('the solver did not see the ground as given', np.median(dg), dg.max())
+    wet = r['h_max'] >= p['arrival_depth_m']
+    moved = wet & ~src_mask
+    still = r['speed_final'][r['h_final'] > 0.01]
+    slope = read_block(site, 'slope_30m', win)
+    dep = (r['h_final'] > 0.05) & ~src_mask
+    gentle = slope < K['fan_slope_deg']
+    c2 = cell * cell
+    ys, xs = np.nonzero(src_mask)
+    wy, wx = np.nonzero(wet)
+    summ = dict(scenario=sname, what=S.get('what'), catchment=catchment, scars=S['scars'],
+                ages=sorted({scars[i][0]['age'] for i in S['scars']}),
+                parameters=p, pressure_over_lithostatic=round(p['pressure_ratio'] / lith, 3),
+                source_area_m2=float(src_mask.sum() * c2), source_volume_m3=vol0,
+                volume_series=r['series'], wall_s=round(r['wall_s'], 1),
+                volume_end_over_start=round(r['series'][-1][1] / vol0, 4),
+                left_on_source_fraction=round(float(r['h_final'][src_mask].sum() * c2 / vol0), 3),
+                inundated_m2=float(wet.sum() * c2), inundated_outside_source_m2=float(moved.sum() * c2),
+                h_max_m=round(float(np.nanmax(r['h_max'])), 2), speed_max_m_s=round(float(np.nanmax(r['speed_max'])), 1),
+                still_moving_at_end_m_s=round(float(np.percentile(still, 95)), 3) if still.size else 0.0,
+                reached_window_edge=bool(wet[0].any() or wet[-1].any() or wet[:, 0].any() or wet[:, -1].any()),
+                lowest_reach_m=round(float(ground[wet].min()), 1), source_top_m=round(float(ground[src_mask].max()), 1),
+                reach_m=round(float(np.hypot(wy - ys.mean(), wx - xs.mean()).max() * cell), 0),
+                on_gentle_ground=dict(slope_below_deg=K['fan_slope_deg'], reached_m2=float((moved & gentle).sum() * c2),
+                                      deposit_m3=round(float(r['h_final'][dep & gentle].sum() * c2), 1),
+                                      deposit_share=round(float(r['h_final'][dep & gentle].sum() / max(1e-9, r['h_final'].sum())), 3),
+                                      deposit_mean_thickness_m=round(float(r['h_final'][dep & gentle].mean()), 2) if (dep & gentle).any() else None),
+                deposit_slope_deg_p50=round(float(np.median(slope[dep])), 1) if dep.any() else None,
+                ground_smoothing_m=dict(p50=round(float(np.median(dg)), 3), p99=round(float(np.percentile(dg, 99)), 3), max=round(float(dg.max()), 2)),
+                overlap={})
+    for val, poly in laharz.items():
+        m = burn([poly])
+        summ['overlap'][f'laharz_{val}'] = dict(their_m2=float(m.sum() * c2),
+                                                their_share_reached=round(float((m & wet).sum() / max(1, m.sum())), 3),
+                                                our_share_inside=round(float((m & moved).sum() / max(1, moved.sum())), 3))
+    if deposits:
+        m = burn(deposits)
+        summ['overlap']['mapped_deposits'] = dict(their_m2=float(m.sum() * c2),
+                                                  their_share_reached=round(float((m & wet).sum() / max(1, m.sum())), 3))
+    (out / 'summary.json').write_text(json.dumps(summ, indent=1))
+    for k in ('h_max', 'speed_max', 'arrival_s', 'h_final'):
+        write_tif(out / f'{k}.tif', np.where(r['h_max'] >= 1e-3, r[k], np.nan), tr, site['crs'])
+    write_tif(out / 'source_m.tif', source, tr, site['crs'])
+    g = summ['on_gentle_ground']
+    print(f"{sname}: {vol0:.0f} m3, p/lith {summ['pressure_over_lithostatic']}; {summ['wall_s']} s; vol end/start "
+          f"{summ['volume_end_over_start']}; left on source {summ['left_on_source_fraction']}; reach {summ['reach_m']:.0f} m, "
+          f"down to {summ['lowest_reach_m']} m; gentle ground reached {g['reached_m2']:.0f} m2, deposit share "
+          f"{g['deposit_share']}, {g['deposit_mean_thickness_m']} m thick; Laharz-25 reached "
+          f"{summ['overlap'].get('laharz_25', {}).get('their_share_reached')}; mapped deposit "
+          f"{summ['overlap'].get('mapped_deposits', {}).get('their_share_reached')}; speed max {summ['speed_max_m_s']}; "
+          f"still moving {summ['still_moving_at_end_m_s']}; edge {summ['reached_window_edge']}", flush=True)
+    return sname
 
 
-def picture(path, ground, cell, b, done, laharz, deposits, catchment):
+def main(name='homer', catchment=None, only=None):
+    from multiprocessing import Pool
+    C = json.loads((ROOT / 'sites' / name / 'models' / 'debris_flow.json').read_text())
+    catchment = catchment or C['default_catchment']
+    todo = [s for s in scenarios(C, catchment) if not only or s == only or s.startswith(only + '__') or s.endswith('__' + only)]
+    _claw()
+    with Pool(C['catchments'][catchment].get('parallel', 3)) as pool:
+        done = list(pool.imap(run_one, [(name, catchment, s) for s in todo]))
+    if not only:
+        picture(name, catchment, C)
+
+
+def picture(name, catchment, C):
+    """Every sweep run, sources down and materials across, against DGGS's Laharz runouts and mapped deposits."""
+    import fiona
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+    import rasterio
     from matplotlib.colors import LightSource, LogNorm
+    from shapely.geometry import box, shape
+    site = load_site(name)
+    b = C['catchments'][catchment]['window']
+    cell = site['cell_m']
+    a = site['aoi']
+    win = (round((b['xmin'] - a['xmin']) / cell), round((a['ymax'] - b['ymax']) / cell),
+           round((b['xmax'] - b['xmin']) / cell), round((b['ymax'] - b['ymin']) / cell))
+    ground = read_block(site, 'surface', win)
+    gp = site['dir'] / 'inventory' / 'inventory.gpkg'
+    laharz = {f['properties']['value']: shape(f['geometry']) for f in fiona.open(gp, layer='runouts')
+              if f['properties']['catchment'] == catchment}
+    deposits = [d for d in (shape(f['geometry']) for f in fiona.open(gp, layer='deposits'))
+                if d.intersects(box(b['xmin'], b['ymin'], b['xmax'], b['ymax']))]
     ext = (b['xmin'], b['xmax'], b['ymin'], b['ymax'])
     hs = LightSource(315, 45).hillshade(ground.astype('float64'), dx=cell, dy=cell, vert_exag=1)
-    n = len(done)
-    cols = min(n, 3)
-    rows = -(-n // cols)
+    sw = C['sweep']
+    rows, cols = list(sw['sources']), list(sw['materials'])
     asp = (b['ymax'] - b['ymin']) / (b['xmax'] - b['xmin'])
-    fig, axs = plt.subplots(rows, cols, figsize=(6.2 * cols, 6.2 * asp * rows + 0.6), squeeze=False)
-    for ax in axs.ravel():
-        ax.axis('off')
-    for ax, (sname, (r, src, s)) in zip(axs.ravel(), done.items()):
-        ax.axis('on')
-        ax.imshow(hs, extent=ext, cmap='gray', vmin=0, vmax=1)
-        im = ax.imshow(np.where(r['h_max'] >= 0.01, r['h_max'], np.nan), extent=ext, cmap='magma_r',
-                       norm=LogNorm(0.01, 3), alpha=0.85)
-        ax.contour(np.linspace(ext[0], ext[1], src.shape[1]), np.linspace(ext[3], ext[2], src.shape[0]), src.astype(float),
-                   [0.5], colors='k', linewidths=1.2)
-        for val, ls in (('5', ':'), ('10', '--'), ('25', '-')):
-            if val in laharz:
-                for g in getattr(laharz[val], 'geoms', [laharz[val]]):
-                    ax.plot(*g.exterior.xy, color='#1f6fb4', ls=ls, lw=1.3)
-        for d in deposits:
-            for g in getattr(d, 'geoms', [d]):
-                ax.plot(*g.exterior.xy, color='#1a8a3a', lw=1.5)
-        ax.set_title(f"{sname}\n{s['source_volume_m3']:.0f} m3; {s['inundated_outside_source_m2']:.0f} m2 beyond the source", fontsize=9)
-        ax.tick_params(labelsize=6)
-        fig.colorbar(im, ax=ax, shrink=0.6, label='greatest depth, m')
-    fig.suptitle(f'Catchment {catchment}: D-Claw greatest flow depth. Black: source scar(s). Blue: DGGS Laharz runout at 5 / 10 / 25 % '
-                 f'(dotted / dashed / solid). Green: mapped deposit. Uncalibrated.', fontsize=9)
+    fig, axs = plt.subplots(len(rows), len(cols), figsize=(3.6 * len(cols), 3.6 * asp * len(rows) + 0.8), squeeze=False)
+    root = site['dir'] / 'debris_flow' / catchment
+    for i, sk in enumerate(rows):
+        for j, mk in enumerate(cols):
+            ax = axs[i, j]
+            d = root / f'{sk}__{mk}'
+            ax.set_xticks([])
+            ax.set_yticks([])
+            if not (d / 'summary.json').exists():
+                continue
+            s = json.loads((d / 'summary.json').read_text())
+            with rasterio.open(d / 'h_max.tif') as r:
+                h = r.read(1)
+            with rasterio.open(d / 'source_m.tif') as r:
+                src = r.read(1) > 0
+            ax.imshow(hs, extent=ext, cmap='gray', vmin=0, vmax=1)
+            im = ax.imshow(np.where(h >= 0.01, h, np.nan), extent=ext, cmap='magma_r', norm=LogNorm(0.01, 3), alpha=0.85)
+            ax.contour(np.linspace(ext[0], ext[1], src.shape[1]), np.linspace(ext[3], ext[2], src.shape[0]), src.astype(float),
+                       [0.5], colors='k', linewidths=0.7)
+            if '25' in laharz:
+                for g in getattr(laharz['25'], 'geoms', [laharz['25']]):
+                    ax.plot(*g.exterior.xy, color='#1f6fb4', lw=0.9)
+            for dp in deposits:
+                for g in getattr(dp, 'geoms', [dp]):
+                    ax.plot(*g.exterior.xy, color='#1a8a3a', lw=1.2)
+            ax.set_xlim(ext[0], ext[1])
+            ax.set_ylim(ext[2], ext[3])
+            g = s['on_gentle_ground']
+            ax.set_title(f"{sk} / {mk}\n{s['source_volume_m3']:.0f} m3; reach {s['reach_m']:.0f} m; "
+                         f"{g['deposit_share'] * 100:.0f}% ends on the fan" + ('; LEFT WINDOW' if s['reached_window_edge'] else ''),
+                         fontsize=7)
+    fig.suptitle(f'Catchment {catchment}: D-Claw greatest flow depth (0.01 to 3 m, log). Black: source. Blue: DGGS Laharz runout, '
+                 f'25 % volume. Green: mapped deposit. Sources down, materials across. Uncalibrated.', fontsize=9)
     fig.tight_layout()
-    fig.savefig(path, dpi=110)
-    print(f'  {path}')
+    fig.savefig(root / 'sweep.png', dpi=100)
+    print(f"  {root / 'sweep.png'}")
 
 
 if __name__ == '__main__':

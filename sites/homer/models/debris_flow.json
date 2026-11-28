@@ -3,37 +3,218 @@
  "solver": "D-Claw 1.0.0 (George, Barnhart and Iverson 2025, doi:10.5066/P13GUXUT; model of George and Iverson 2014, Proc. R. Soc. A 470) on Clawpack 5.14.0",
  "default_catchment": "v",
  "parameters": {
-  "source_depth_m": {"value": 1.524, "units": "m", "from": "the 5 ft soil column of the DGGS factor of safety (RI 2024-3). ASSUMED to be the depth that failed."},
-  "m0": {"value": 0.62, "units": "solid volume fraction", "from": "ASSUMED: a loose soil, just below m_crit, so it contracts and liquefies as it shears. The value D-Claw's examples use is 0.63."},
-  "m_crit": {"value": 0.64, "units": "solid volume fraction", "from": "D-Claw example value"},
-  "mref": {"value": 0.60, "units": "solid volume fraction", "from": "D-Claw example value"},
-  "kref": {"value": 1e-10, "units": "m2", "from": "D-Claw example value (permeability at mref); a silty soil. Sets how long high pore pressure lasts."},
-  "phi": {"value": 32.0, "units": "degrees", "from": "ASSUMED basal friction angle; D-Claw example value. The DGGS model uses 25 degrees WITH cohesion, which D-Claw's flow does not have."},
-  "pressure_ratio": {"value": 1.0, "units": "basal pore pressure / hydrostatic", "from": "saturated to the surface with no excess pressure, as the DGGS model assumes (m = 1)"},
-  "rho_s": {"value": 2700.0, "units": "kg/m3", "from": "D-Claw example value"},
-  "rho_f": {"value": 1000.0, "units": "kg/m3", "from": "water"},
-  "delta": {"value": 0.001, "units": "m", "from": "D-Claw example value (grain size)"},
-  "mu": {"value": 0.005, "units": "Pa s", "from": "D-Claw example value (pore-fluid viscosity)"},
-  "alpha_c": {"value": 0.01, "units": "-", "from": "D-Claw example value (compressibility coefficient)"},
-  "c1": {"value": 1.0, "units": "-", "from": "D-Claw example value"},
-  "sigma_0": {"value": 1000.0, "units": "Pa", "from": "D-Claw example value"},
-  "manning_n": {"value": 0.025, "units": "s/m^(1/3)", "from": "D-Claw example value (drag on the fluid part)"},
-  "t_final_s": {"value": 300, "units": "s", "from": "long enough for a flow down a canyon a few hundred metres long; the summary reports what is still moving"},
-  "frames": {"value": 31, "units": "count", "from": "saved depth fields, for the volume check"},
-  "arrival_depth_m": {"value": 0.01, "units": "m", "from": "the depth that counts as reached"}
+  "source_depth_m": {
+   "value": 1.524,
+   "units": "m",
+   "from": "the 5 ft soil column of the DGGS factor of safety (RI 2024-3). ASSUMED to be the depth that failed."
+  },
+  "m0": {
+   "value": 0.62,
+   "units": "solid volume fraction",
+   "from": "ASSUMED: a loose soil, just below m_crit, so it contracts and liquefies as it shears. The value D-Claw's examples use is 0.63."
+  },
+  "m_crit": {
+   "value": 0.64,
+   "units": "solid volume fraction",
+   "from": "D-Claw example value"
+  },
+  "mref": {
+   "value": 0.6,
+   "units": "solid volume fraction",
+   "from": "D-Claw example value"
+  },
+  "kref": {
+   "value": 1e-10,
+   "units": "m2",
+   "from": "D-Claw example value (permeability at mref); a silty soil. Sets how long high pore pressure lasts."
+  },
+  "phi": {
+   "value": 32.0,
+   "units": "degrees",
+   "from": "ASSUMED basal friction angle; D-Claw example value. The DGGS model uses 25 degrees WITH cohesion, which D-Claw's flow does not have."
+  },
+  "pressure_ratio": {
+   "value": 1.0,
+   "units": "basal pore pressure / hydrostatic",
+   "from": "saturated to the surface with no excess pressure, as the DGGS model assumes (m = 1)"
+  },
+  "rho_s": {
+   "value": 2700.0,
+   "units": "kg/m3",
+   "from": "D-Claw example value"
+  },
+  "rho_f": {
+   "value": 1000.0,
+   "units": "kg/m3",
+   "from": "water"
+  },
+  "delta": {
+   "value": 0.001,
+   "units": "m",
+   "from": "D-Claw example value (grain size)"
+  },
+  "mu": {
+   "value": 0.005,
+   "units": "Pa s",
+   "from": "D-Claw example value (pore-fluid viscosity)"
+  },
+  "alpha_c": {
+   "value": 0.01,
+   "units": "-",
+   "from": "D-Claw example value (compressibility coefficient)"
+  },
+  "c1": {
+   "value": 1.0,
+   "units": "-",
+   "from": "D-Claw example value"
+  },
+  "sigma_0": {
+   "value": 1000.0,
+   "units": "Pa",
+   "from": "D-Claw example value"
+  },
+  "manning_n": {
+   "value": 0.025,
+   "units": "s/m^(1/3)",
+   "from": "D-Claw example value (drag on the fluid part)"
+  },
+  "t_final_s": {
+   "value": 600,
+   "units": "s",
+   "from": "long enough for a flow down a canyon a few hundred metres long; the summary reports what is still moving"
+  },
+  "frames": {
+   "value": 61,
+   "units": "count",
+   "from": "saved depth fields, for the volume check"
+  },
+  "arrival_depth_m": {
+   "value": 0.01,
+   "units": "m",
+   "from": "the depth that counts as reached"
+  }
  },
  "catchments": {
   "v": {
    "what": "DGGS Laharz catchment 'v' (59.678, -151.445): small, one mapped deposit, shallow scars only.",
-   "window": {"xmin": 587150, "ymin": 6616300, "xmax": 587800, "ymax": 6617100}
+   "window": {
+    "xmin": 587150,
+    "ymin": 6616000,
+    "xmax": 588000,
+    "ymax": 6617100
+   },
+   "fan_slope_deg": 15,
+   "parallel": 3,
+   "threads": 3,
+   "fan_note": "'Gentle ground' is slope_30m below fan_slope_deg: a stand-in for the fan, which has no mapped outline. The fan below this canyon slopes 4 to 14 degrees."
   }
  },
- "scenarios": {
-  "scar349": {"what": "one scar, 1952-1975", "scars": ["scar-349"]},
-  "scar420": {"what": "one scar, 1975-1986", "scars": ["scar-420"]},
-  "scars_1975_1986": {"what": "every scar of the 1975-1986 interval in the catchment, at once", "scars": ["scar-417", "scar-418", "scar-419", "scar-420", "scar-421", "scar-422"]},
-  "scar349_stiff": {"what": "scar-349, denser soil that dilates (m0 above m_crit)", "scars": ["scar-349"], "set": {"m0": 0.66}},
-  "scar349_loose": {"what": "scar-349, looser soil", "scars": ["scar-349"], "set": {"m0": 0.56}},
-  "scar349_sandy": {"what": "scar-349, a hundred times more permeable", "scars": ["scar-349"], "set": {"kref": 1e-8}}
+ "sweep": {
+  "what": "Two questions at once (Hig, 2026-11-27): is the material much more fluid than a soil slab at rest, or are the failures much larger than a surface-parallel sheet (deep blocks, or stored canyon fill evacuated)? Every source is run with every material.",
+  "sources": {
+   "one_scar": {
+    "what": "scar-349 (1952-1975), 1.5 m",
+    "scars": [
+     "scar-349"
+    ]
+   },
+   "six_scars": {
+    "what": "the six 1975-1986 scars, 1.5 m: about DGGS's 5 % volume",
+    "scars": [
+     "scar-417",
+     "scar-418",
+     "scar-419",
+     "scar-420",
+     "scar-421",
+     "scar-422"
+    ]
+   },
+   "all_scars": {
+    "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume",
+    "scars": [
+     "scar-169",
+     "scar-171",
+     "scar-172",
+     "scar-173",
+     "scar-174",
+     "scar-175",
+     "scar-176",
+     "scar-177",
+     "scar-349",
+     "scar-417",
+     "scar-418",
+     "scar-419",
+     "scar-420",
+     "scar-421",
+     "scar-422",
+     "scar-508"
+    ]
+   },
+   "all_scars_deep": {
+    "what": "the same scars failing 4 m deep: a stand-in for deep blocks or stored canyon fill",
+    "scars": [
+     "scar-169",
+     "scar-171",
+     "scar-172",
+     "scar-173",
+     "scar-174",
+     "scar-175",
+     "scar-176",
+     "scar-177",
+     "scar-349",
+     "scar-417",
+     "scar-418",
+     "scar-419",
+     "scar-420",
+     "scar-421",
+     "scar-422",
+     "scar-508"
+    ],
+    "set": {
+     "source_depth_m": 4.0
+    }
+   }
+  },
+  "materials": {
+   "slab": {
+    "what": "saturated, no excess pressure (the first test)",
+    "set": {}
+   },
+   "half_liq": {
+    "what": "pore pressure 1.5 x hydrostatic",
+    "set": {
+     "pressure_ratio": 1.5
+    }
+   },
+   "liquefied": {
+    "what": "pore pressure 1.9 x hydrostatic, nearly the whole weight",
+    "set": {
+     "pressure_ratio": 1.9
+    }
+   },
+   "liq_tight": {
+    "what": "the same, a hundred times less permeable, so the pressure lasts",
+    "set": {
+     "pressure_ratio": 1.9,
+     "kref": 1e-12
+    }
+   },
+   "wet_tight": {
+    "what": "looser and wetter (m0 0.55), nearly liquefied, low permeability",
+    "set": {
+     "m0": 0.55,
+     "pressure_ratio": 1.85,
+     "kref": 1e-12
+    }
+   },
+   "slurry": {
+    "what": "a slurry (m0 0.45), nearly liquefied, low permeability",
+    "set": {
+     "m0": 0.45,
+     "pressure_ratio": 1.7,
+     "kref": 1e-12
+    }
+   }
+  }
  }
 }
