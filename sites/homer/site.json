@@ -127,6 +127,12 @@
    ]
   },
   {
+   "title": "Debris flow (example, uncalibrated)",
+   "layers": [
+    "df_woodard_change"
+   ]
+  },
+  {
    "title": "Convex edges (diffusion, uncalibrated)",
    "layers": [
     "convex_6m",

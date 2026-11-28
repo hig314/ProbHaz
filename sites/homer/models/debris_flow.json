@@ -92,6 +92,11 @@
    "value": 0.01,
    "units": "m",
    "from": "the depth that counts as reached"
+  },
+  "dry_tolerance_m": {
+   "value": 0.0001,
+   "units": "m",
+   "from": "the depth at or below which the solver empties a cell at every step. At GeoClaw's usual 1 mm a thin liquefied front shed a film that was deleted: a one-scar poorly drained run kept 86 % of its volume; at 0.1 mm it keeps 99.2 %, at 0.01 mm 99.9 % (2026-11-28). Runs before that date used 1 mm."
   }
  },
  "catchments": {
@@ -163,6 +168,68 @@
       "scars": [
        "scar-341",
        "scar-342"
+      ]
+     }
+    },
+    "materials": {
+     "slab": {
+      "what": "m0 0.62, saturated, no excess pressure",
+      "set": {}
+     },
+     "liq_tight": {
+      "what": "m0 0.62, pore pressure 1.9 x hydrostatic, a hundred times less permeable",
+      "set": {
+       "pressure_ratio": 1.9,
+       "kref": 1e-12
+      }
+     }
+    }
+   }
+  },
+  "Woodard": {
+   "what": "Woodard Creek canyon and its fan (DGGS Laharz catchment 'hospital'; fan apex about 59.6517, -151.5523). The fan slopes a steady 3.2 to 4.3 degrees for 1.1 km.",
+   "window": {
+    "xmin": 580800,
+    "ymin": 6612000,
+    "xmax": 582700,
+    "ymax": 6614500
+   },
+   "fan_slope_deg": 15,
+   "fan_apex": [
+    581590,
+    6613514,
+    105
+   ],
+   "fan_length_m": 1700,
+   "parallel": 3,
+   "threads": 3,
+   "sweep": {
+    "what": "An example for the viewer (Hig, 2026-11-28): a flow mobile enough to run out across the fan. Every mapped scar in the canyon above the fan apex fails at once, which no mapped event did.",
+    "sources": {
+     "canyon": {
+      "what": "all 21 mapped scars in the canyon above the fan apex, 1.5 m",
+      "scars": [
+       "scar-221",
+       "scar-222",
+       "scar-223",
+       "scar-224",
+       "scar-225",
+       "scar-226",
+       "scar-359",
+       "scar-451",
+       "scar-452",
+       "scar-453",
+       "scar-454",
+       "scar-455",
+       "scar-456",
+       "scar-457",
+       "scar-458",
+       "scar-459",
+       "scar-460",
+       "scar-461",
+       "scar-462",
+       "scar-463",
+       "scar-574"
       ]
      }
     },
@@ -377,6 +444,30 @@
    },
    "what": "every mapped scar within 300 m of the runout, 1.5 m: about DGGS's 25 % volume; liq_tight with grain-size segregation: coarse grains move to the front and drain it (beta_seg 1.0 and a 100-fold permeability contrast each way, the values of D-Claw's gully example; half coarse at the start)",
    "catchment": "v"
+  },
+  "dry4_one_scar__liq_tight": {
+   "catchment": "v",
+   "scars": [
+    "scar-349"
+   ],
+   "set": {
+    "pressure_ratio": 1.9,
+    "kref": 1e-12,
+    "dry_tolerance_m": 0.0001
+   },
+   "what": "one scar, liq_tight, with the depth below which the solver empties a cell cut from 1 mm to 0.0001 m: a test of where the lost volume goes"
+  },
+  "dry5_one_scar__liq_tight": {
+   "catchment": "v",
+   "scars": [
+    "scar-349"
+   ],
+   "set": {
+    "pressure_ratio": 1.9,
+    "kref": 1e-12,
+    "dry_tolerance_m": 1e-05
+   },
+   "what": "one scar, liq_tight, with the depth below which the solver empties a cell cut from 1 mm to 1e-05 m: a test of where the lost volume goes"
   }
  },
  "scenarios_note": "Hig, 2026-11-27: the debris in these flows may make a stiff front that clogs channels and spreads the flow. D-Claw's nearest mechanism is size segregation."

@@ -108,7 +108,7 @@ def simulate(ground, source, cell, P, rundir, *, x0=0.0, y0=0.0, threads=8):
     r.gaugedata.gauges = []
     g = r.geo_data
     g.gravity, g.coordinate_system, g.coriolis_forcing, g.sea_level = 9.81, 1, False, -9999.0
-    g.dry_tolerance, g.friction_forcing, g.manning_coefficient, g.friction_depth = 1e-3, True, P['manning_n'], 1e6
+    g.dry_tolerance, g.friction_forcing, g.manning_coefficient, g.friction_depth = P.get('dry_tolerance_m', 1e-3), True, P['manning_n'], 1e6
     r.refinement_data.variable_dt_refinement_ratios = True
     r.topo_data.topofiles.append([3, str(rundir / 'ground.tt3')])
     r.qinitdclaw_data.qinitfiles.append([3, 1, str(rundir / 'h0.tt3')])
@@ -408,5 +408,40 @@ def picture(name, catchment, C):
     print(f"  {root / 'sweep.png'}")
 
 
+def to_stack(name, catchment, scenario, layer):
+    """One run as a layer of the site's grid stack, for the viewer: the change
+    in the surface, deposit thickness at the end minus what was laid on the
+    source at the start. Negative where ground was lost, positive where it was
+    gained; cells that changed by less than 1 cm are left empty.
+
+        model/debris_flow.py homer --layer <catchment> <scenario> <layer name>
+    """
+    import rasterio
+    from common import write_grid
+    site = load_site(name)
+    C = json.loads((ROOT / 'sites' / name / 'models' / 'debris_flow.json').read_text())
+    b, a, cell = C['catchments'][catchment]['window'], site['aoi'], site['cell_m']
+    d = site['dir'] / 'debris_flow' / catchment / scenario
+    S = json.loads((d / 'summary.json').read_text())
+    rd = lambda k: np.maximum(rasterio.open(d / f'{k}.tif').read(1), 0)
+    change = rd('h_final') - rd('source_m')
+    change[np.abs(change) < 0.01] = np.nan
+    full = np.full(site['shape'], np.nan, 'float32')
+    c0, r0 = round((b['xmin'] - a['xmin']) / cell), round((a['ymax'] - b['ymax']) / cell)
+    full[r0:r0 + change.shape[0], c0:c0 + change.shape[1]] = change
+    gain, loss = float(np.nansum(change[change > 0]) * cell * cell), float(-np.nansum(change[change < 0]) * cell * cell)
+    write_grid(site, layer, full, label=f'Debris flow example, {catchment}: ground lost and gained', units='m', kind='diverging',
+               ramp='change', display=[-1.5, 0.5],
+               method=f"One D-Claw run ({C['solver']}), UNCALIBRATED, an example and not a forecast or a reconstruction. "
+                      f"Source: {S['what']} ({S['source_volume_m3']:.0f} m3 over {S['source_area_m2']:.0f} m2, on today's ground). "
+                      f"Shown: deposit thickness after {S['parameters']['t_final_s']} s minus the thickness laid on the source; "
+                      f"purple is ground lost ({loss:.0f} m3), green ground gained ({gain:.0f} m3); changes under 1 cm are not shown. "
+                      f"Scenario {scenario} in sites/{name}/models/debris_flow.json.")
+    print(f'  lost {loss:.0f} m3, gained {gain:.0f} m3')
+
+
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    if '--layer' in sys.argv:
+        to_stack(sys.argv[1], *sys.argv[3:6])
+    else:
+        main(*sys.argv[1:])
