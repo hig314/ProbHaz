@@ -40,6 +40,11 @@ measures the innermost kink, so widths came out much narrower than with
 fixed windows (median 1.5 m against 2 to 6 m). Which of the two is the
 "rounding" is an open question of method, not a detail. Gentle breaks with
 5 cm of noise read too narrow in the synthetic check.
+Paused 2026-11-28 after a review and a first dated chronosequence (is
+diffusion a strong process here at all?): `notes/diffusion_2026-11-28.md`.
+Main points: noise caps the measurable width on gentle edges; old permafrost-
+era gully rims read as sharp as a ~100 yr edge (sigma ~2 m); ~18 ka features
+read ~5 m, provisionally.
 
 Site window, 2026-11-26: the north-west side of Kachemak Bay, Anchor Point
 to the Fox / Sheep valley (806 km2 of land), cut by `aoi_polygon` in
